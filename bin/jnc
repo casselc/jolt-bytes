@@ -34,5 +34,8 @@ export JOLT_PWD="${JOLT_PWD:-$JOLT_BYTES_ROOT}"
 export JOLT_AOT_CACHE="${JOLT_AOT_CACHE:-0}"
 export CHEZ="${CHEZ:-scheme}"
 
-exec "$JOLTC" "$@"
+if [ "$#" -gt 0 ] && [ "$1" = "-M:test" ]; then
+    "$JOLT_BYTES_ROOT/bin/verify-oracle-digests"
+fi
 
+exec "$JOLTC" "$@"

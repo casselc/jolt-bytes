@@ -4,7 +4,20 @@ set -eu
 root="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
 cd "$root/test/resources"
 
-sha256sum --check <<'EOF'
+if command -v sha256sum >/dev/null 2>&1; then
+    check_digest() {
+        sha256sum --check
+    }
+elif command -v shasum >/dev/null 2>&1; then
+    check_digest() {
+        shasum --algorithm 256 --check
+    }
+else
+    echo "verify-oracle-digests: need sha256sum or shasum" >&2
+    exit 1
+fi
+
+check_digest <<'EOF'
 cff2b4f0f985e90d3efa71233de7469806091a0999bc7ff34aed10144c7b2758  jolt/bytes/oracle/window/byte-window-slices-v1.edn
 3932f3ffebbdefcd7d567fbc472695c98c14529a041dcaa5d611069080afefed  jolt/bytes/oracle/window/proof-closure-v1.edn
 c40587bcd683117ba78d57388aff9969c7f67937be8710ebace60e93cfb6b82b  jolt/bytes/oracle/window/provenance.edn

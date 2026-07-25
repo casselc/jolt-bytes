@@ -20,19 +20,28 @@ used proposal commit `edd4a257` and the local Chez
 
 | Operation | JVM ns/op | Jolt ns/op | Bytes represented per operation |
 | --- | ---: | ---: | ---: |
-| direct array index | 68 | 373 | 1 |
-| Window `nth` | 119 | 2,078 | 1 |
-| Window `reduce` | 53,862 | 2,983,237 | 4,096 |
-| one-byte `slice` | 207 | 9,102 | 1 |
-| full-Window `slice` | 118 | 9,237 | 4,096 |
-| one-byte Cursor read | 239 | 21,061 | 1 |
-| full-Window Cursor read | 116 | 22,364 | 4,096 |
+| direct array index | 61 | 425 | 1 |
+| Window `nth` | 117 | 2,292 | 1 |
+| Window `reduce` | 46,760 | 3,472,275 | 4,096 |
+| one-byte `slice` | 218 | 9,876 | 1 |
+| full-Window `slice` | 176 | 8,771 | 4,096 |
+| one-byte Cursor read | 290 | 14,755 | 1 |
+| full-Window Cursor read | 226 | 15,110 | 4,096 |
+| explicit-offset one-byte read | 28 | 34 | 1 |
+| explicit-offset full read | 85 | 48 | 4,096 |
 
 The small and full slice timings are in the same order on each runtime even
 though the full descriptor represents 4,096 bytes. Cursor read time is also
 size-insensitive because it allocates a result map, Window, and Cursor without
 traversing the returned bytes. These observations are consistent with O(1)
 descriptor construction; timing alone is not a proof.
+
+The explicit-offset reference shows why Cursor remains provisional: in this
+microbenchmark its one-byte result-map plus two-descriptor allocation is
+roughly an order of magnitude slower than explicit offset arithmetic on the
+JVM and hundreds of times slower on Jolt. That is a real design signal, but not
+yet a parser-level throughput result; a consumer benchmark should decide
+whether the transactional value API earns its allocation cost.
 
 The benchmark caught one concrete JVM defect before the sample above. Without
 the byte-array type hint on the private element accessor, Window `nth` measured
@@ -42,7 +51,6 @@ semantics unchanged. The retained benchmark protects that implementation seam
 from becoming invisible, but results should be compared on the same host and
 toolchain rather than against the numbers in this note.
 
-Potential follow-up work should measure allocation and parser-level throughput,
-particularly whether a Cursor value plus result map is preferable to explicit
-offset threading. That evidence may still change the provisional Cursor
-surface; it should not change the stable Window contract.
+Potential follow-up work should measure allocation and parser-level throughput.
+That evidence may still change the provisional Cursor surface; it should not
+change the stable Window contract.

@@ -61,6 +61,96 @@
                        "slice does not observe its shared backing"
                        {:replacement replacement}))))))))))
 
+(defn- nested-window-property! []
+  (require-passed!
+   :nested-window
+   (h/run-test!
+    {:test-cases 500
+     :seed 20260726
+     :name "jolt.bytes/window-nested-slice-containment/v1"
+     :database ""
+     :verbosity :quiet}
+    (fn [_]
+      (g/let [capacity (g/integer 0 256)
+              octets (g/vector {:size capacity} (g/octet))
+              offset (g/integer 0 capacity)
+              length (g/integer 0 (- capacity offset))
+              outer-start (g/integer 0 length)
+              outer-end (g/integer outer-start length)
+              inner-start (g/integer 0 (- outer-end outer-start))
+              inner-end
+              (g/integer inner-start (- outer-end outer-start))]
+        (let [backing (byte-array (mapv unchecked-byte octets))
+              parent (bytes/window backing offset (+ offset length))
+              outer (bytes/slice parent outer-start outer-end)
+              inner (bytes/slice outer inner-start inner-end)
+              absolute-start (+ offset outer-start inner-start)
+              absolute-end (+ offset outer-start inner-end)
+              expected
+              (mapv signed-octet
+                    (subvec octets absolute-start absolute-end))]
+          (when-not (= expected (vec inner))
+            (fail! "jolt.bytes/window-slice:nested-contents"
+                   "nested slice escaped or used the wrong relative origin"
+                   {:capacity capacity
+                    :offset offset
+                    :length length
+                    :outer [outer-start outer-end]
+                    :inner [inner-start inner-end]
+                    :expected expected
+                    :actual (vec inner)}))))))))
+
+(defn- invalid-input-property! []
+  (require-passed!
+   :invalid-inputs
+   (h/run-test!
+    {:test-cases 500
+     :seed 20260727
+     :name "jolt.bytes/window-invalid-input-classes/v1"
+     :database ""
+     :verbosity :quiet}
+    (fn [_]
+      (g/let [capacity (g/integer 0 256)
+              kind (g/integer 0 8)]
+        (let [backing (byte-array capacity)
+              view (bytes/window backing)
+              cursor (bytes/cursor view)
+              expected
+              (nth [:invalid-backing
+                    :invalid-integer
+                    :invalid-window-bounds
+                    :invalid-window-bounds
+                    :invalid-window-bounds
+                    :invalid-slice-bounds
+                    :invalid-slice-bounds
+                    :invalid-slice-bounds
+                    :invalid-read-size]
+                   kind)
+              thunk
+              (case kind
+                0 #(bytes/window [])
+                1 #(bytes/window backing 0.5 capacity)
+                2 #(bytes/window backing -1 capacity)
+                3 #(bytes/window backing 1 0)
+                4 #(bytes/window backing 0 (inc capacity))
+                5 #(bytes/slice view -1 0)
+                6 #(bytes/slice view 1 0)
+                7 #(bytes/slice view 0 (inc capacity))
+                8 #(bytes/read-window cursor -1))
+              actual
+              (try
+                (thunk)
+                :did-not-throw
+                (catch Throwable error
+                  (:jolt.bytes/error (ex-data error))))]
+          (when-not (= expected actual)
+            (fail! "jolt.bytes/invalid-input:class"
+                   "invalid input did not fail with its selected class"
+                   {:capacity capacity
+                    :kind kind
+                    :expected expected
+                    :actual actual}))))))))
+
 (defn- cursor-transition-property! []
   (require-passed!
    :cursor-transition
@@ -258,6 +348,8 @@
 (defn -main [& _]
   (try
     (let [window (window-property!)
+          nested-window (nested-window-property!)
+          invalid-inputs (invalid-input-property!)
           cursor-transition (cursor-transition-property!)
           cursor-composition (cursor-composition-property!)
           window-control (window-shrink-control!)
@@ -267,6 +359,8 @@
         {:status :verified
          :runtime :jolt-hegel
          :window-cases (:valid-test-cases window)
+         :nested-window-cases (:valid-test-cases nested-window)
+         :invalid-input-cases (:valid-test-cases invalid-inputs)
          :cursor-transition-cases (:valid-test-cases cursor-transition)
          :cursor-composition-cases (:valid-test-cases cursor-composition)
          :window-shrink-minimum

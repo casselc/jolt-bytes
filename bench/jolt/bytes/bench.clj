@@ -9,21 +9,24 @@
       checksum)))
 
 (defn- measure
-  [name iterations bytes-per-operation f]
+  [name iterations represented-bytes f]
   (run-iterations (min iterations 10000) f)
   (let [started (System/nanoTime)
         checksum (run-iterations iterations f)
         elapsed (- (System/nanoTime) started)]
     {:name name
      :iterations iterations
-     :bytes-per-operation bytes-per-operation
+     :represented-bytes represented-bytes
      :elapsed-ns elapsed
      :ns-per-operation
      (/ (double elapsed) (double iterations))
-     :ns-per-byte
-     (/ (double elapsed)
-        (double (* iterations bytes-per-operation)))
      :checksum checksum}))
+
+(defn- explicit-read-position [limit position size]
+  (let [available (- limit position)]
+    (if (<= size available)
+      (+ position size)
+      position)))
 
 (defn- run-benchmarks [runtime]
   (let [capacity 4096
@@ -79,7 +82,17 @@
                (fn [_]
                  (bytes/cursor-position
                   (:cursor
-                   (bytes/read-window cursor capacity)))))]}))
+                   (bytes/read-window cursor capacity)))))
+      (measure :explicit-offset-read-one-byte
+               200000
+               1
+               (fn [_]
+                 (explicit-read-position capacity 0 1)))
+      (measure :explicit-offset-read-full-window
+               200000
+               capacity
+               (fn [_]
+                 (explicit-read-position capacity 0 capacity)))]}))
 
 (defn -main [& [runtime]]
   (try
