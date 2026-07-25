@@ -1,0 +1,35 @@
+{:schema :jolt.bytes/oracle-sources-v1
+ :source
+ {:repository "https://github.com/casselc/jolt.git"
+  :branch "spike/ansatz-cursor-oracle"
+  :commit "e970912ef70895169ef146ccfc857ac16d8f29d3"}
+ :ansatz
+ {:version "0.2.75"
+  :source-commit "d58b619b18f66c5cc05f684043e3d8978c568d81"
+  :jar-sha256 "c07f00e04e842d8c34d042e8c272020ffea55ae9cf2bf806717290c071e400db"
+  :environment-sha256 "510395fdd65ece3e7aa3f62549071da6a3ea0136c6fcd279697172797914c60f"}
+ :files
+ [{:path "jolt/bytes/oracle/window/byte-window-slices-v1.edn"
+   :source-path "spikes/ansatz-window-oracle/resources/byte-window-slices-v1.edn"
+   :bytes 398506
+   :sha256 "cff2b4f0f985e90d3efa71233de7469806091a0999bc7ff34aed10144c7b2758"}
+  {:path "jolt/bytes/oracle/window/proof-closure-v1.edn"
+   :source-path "spikes/ansatz-window-oracle/resources/proof-closure-v1.edn"
+   :bytes 2570
+   :sha256 "3932f3ffebbdefcd7d567fbc472695c98c14529a041dcaa5d611069080afefed"}
+  {:path "jolt/bytes/oracle/window/provenance.edn"
+   :source-path "spikes/ansatz-window-oracle/provenance.edn"
+   :bytes 4874
+   :sha256 "c40587bcd683117ba78d57388aff9969c7f67937be8710ebace60e93cfb6b82b"}
+  {:path "jolt/bytes/oracle/cursor/byte-cursor-reads-v1.edn"
+   :source-path "spikes/ansatz-cursor-oracle/resources/byte-cursor-reads-v1.edn"
+   :bytes 181530
+   :sha256 "512591bdbd9d4481c76fd9241960c6c6a7490c3f3f42463ef19dcde2c5b3011e"}
+  {:path "jolt/bytes/oracle/cursor/cursor-proof-closure-v1.edn"
+   :source-path "spikes/ansatz-cursor-oracle/resources/cursor-proof-closure-v1.edn"
+   :bytes 3192
+   :sha256 "ba15519ffd3b92b638ba63564e2c24b07e3ece7dce9c539f061f361e683384ca"}
+  {:path "jolt/bytes/oracle/cursor/provenance.edn"
+   :source-path "spikes/ansatz-cursor-oracle/provenance.edn"
+   :bytes 7246
+   :sha256 "46ab4eeff02acaced2cb660ca6a45aa12c9304f87314648ce71db2ebd1ebfaa9"}]}
