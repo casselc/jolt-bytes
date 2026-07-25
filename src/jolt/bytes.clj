@@ -41,7 +41,7 @@
             :end end})))
 
 (defn- signed-byte-at
-  [backing index]
+  [^bytes backing index]
   ;; Jolt stores byte-array slots as unboxed octets while the JVM exposes
   ;; byte[] slots as signed bytes. unchecked-byte makes traversal identical.
   (unchecked-byte (aget backing index)))
