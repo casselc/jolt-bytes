@@ -1,0 +1,228 @@
+(ns jolt.bytes
+  "Immutable, identity-semantic views over aliased byte arrays.
+
+  Window descriptors are immutable, but their backing arrays are not. A
+  retained array alias can therefore change the bytes observed by a Window.
+  Cursor is a provisional immutable read position over one Window.")
+
+(defn- fail!
+  [reason message data]
+  (throw
+   (ex-info message
+            (assoc data
+                   :jolt.bytes/error reason
+                   :jolt.bytes/version 1))))
+
+(defn- require-byte-array!
+  [backing]
+  (when-not (bytes? backing)
+    (fail! :invalid-backing
+           "jolt.bytes/window requires a byte array"
+           {:backing backing})))
+
+(defn- require-integer!
+  [operation argument value]
+  (when-not (integer? value)
+    (fail! :invalid-integer
+           (str operation " requires an integer " (name argument))
+           {:operation operation
+            :argument argument
+            :value value})))
+
+(defn- require-window-bounds!
+  [capacity start end]
+  (require-integer! "jolt.bytes/window" :start start)
+  (require-integer! "jolt.bytes/window" :end end)
+  (when-not (and (<= 0 start) (<= start end) (<= end capacity))
+    (fail! :invalid-window-bounds
+           "jolt.bytes/window bounds must satisfy 0 <= start <= end <= capacity"
+           {:capacity capacity
+            :start start
+            :end end})))
+
+(defn- signed-byte-at
+  [backing index]
+  ;; Jolt stores byte-array slots as unboxed octets while the JVM exposes
+  ;; byte[] slots as signed bytes. unchecked-byte makes traversal identical.
+  (unchecked-byte (aget backing index)))
+
+(defn- valid-index?
+  [length index]
+  (and (integer? index)
+       (<= 0 index)
+       (< index length)))
+
+(deftype Window [backing offset length]
+  Object
+  (equals [this other]
+    ;; Jolt currently gives an otherwise-unadorned deftype structural `=`,
+    ;; unlike the JVM. State the selected identity contract explicitly.
+    (identical? this other))
+  (hashCode [this]
+    (System/identityHashCode this))
+
+  clojure.lang.Seqable
+  (seq [_]
+    (when (pos? length)
+      (map (fn [index]
+             (signed-byte-at backing index))
+           (range offset (+ offset length)))))
+
+  clojure.lang.Counted
+  (count [_] length)
+
+  clojure.lang.Indexed
+  (nth [_ index]
+    (if (valid-index? length index)
+      (signed-byte-at backing (+ offset index))
+      (throw
+       (IndexOutOfBoundsException.
+        (str "jolt.bytes/Window index out of bounds: " index)))))
+  (nth [_ index not-found]
+    (if (valid-index? length index)
+      (signed-byte-at backing (+ offset index))
+      not-found))
+
+  clojure.lang.IReduce
+  (reduce [_ f]
+    (if (zero? length)
+      (f)
+      (loop [index 1
+             acc (signed-byte-at backing offset)]
+        (if (< index length)
+          (let [next-acc
+                (f acc (signed-byte-at backing (+ offset index)))]
+            (if (reduced? next-acc)
+              @next-acc
+              (recur (inc index) next-acc)))
+          acc))))
+
+  clojure.lang.IReduceInit
+  (reduce [_ f init]
+    (loop [index 0
+           acc init]
+      (if (< index length)
+        (let [next-acc
+              (f acc (signed-byte-at backing (+ offset index)))]
+          (if (reduced? next-acc)
+            @next-acc
+            (recur (inc index) next-acc)))
+        acc))))
+
+(defn window
+  "Create a Window over all of `backing`, or over strict half-open
+  `[start,end)` absolute byte-array bounds."
+  ([backing]
+   (require-byte-array! backing)
+   (Window. backing 0 (alength backing)))
+  ([backing start end]
+   (require-byte-array! backing)
+   (let [capacity (alength backing)]
+     (require-window-bounds! capacity start end)
+     (Window. backing start (- end start)))))
+
+(defn- window-backing [^Window value]
+  (.-backing value))
+
+(defn- window-offset [^Window value]
+  (.-offset value))
+
+(defn- require-window!
+  [operation value]
+  (when-not (instance? Window value)
+    (fail! :invalid-window
+           (str operation " requires a jolt.bytes/Window")
+           {:operation operation
+            :value value})))
+
+(defn- require-slice-bounds!
+  [length start end]
+  (require-integer! "jolt.bytes/slice" :start start)
+  (require-integer! "jolt.bytes/slice" :end end)
+  (when-not (and (<= 0 start) (<= start end) (<= end length))
+    (fail! :invalid-slice-bounds
+           "jolt.bytes/slice bounds must satisfy 0 <= start <= end <= parent length"
+           {:parent-length length
+            :start start
+            :end end})))
+
+(defn slice
+  "Create an O(1) child Window with strict parent-relative half-open bounds.
+  The child shares its parent's backing array and cannot escape the parent."
+  ([value start]
+   (require-window! "jolt.bytes/slice" value)
+   (slice value start (count value)))
+  ([value start end]
+   (require-window! "jolt.bytes/slice" value)
+   (let [length (count value)]
+     (require-slice-bounds! length start end)
+     (Window. (window-backing value)
+              (+ (window-offset value) start)
+              (- end start)))))
+
+(deftype Cursor [view position])
+
+(defn cursor
+  "Create an immutable Cursor at position zero, or at an explicit position
+  satisfying `0 <= position <= count(window)`."
+  ([value]
+   (cursor value 0))
+  ([value position]
+   (require-window! "jolt.bytes/cursor" value)
+   (require-integer! "jolt.bytes/cursor" :position position)
+   (when-not (and (<= 0 position) (<= position (count value)))
+     (fail! :invalid-cursor-position
+            "jolt.bytes/cursor position must be within its Window"
+            {:position position
+             :window-length (count value)}))
+   (Cursor. value position)))
+
+(defn- require-cursor!
+  [operation value]
+  (when-not (instance? Cursor value)
+    (fail! :invalid-cursor
+           (str operation " requires a jolt.bytes/Cursor")
+           {:operation operation
+            :value value})))
+
+(defn- cursor-window [^Cursor value]
+  (.-view value))
+
+(defn cursor-position
+  "Return a Cursor's immutable position."
+  [value]
+  (require-cursor! "jolt.bytes/cursor-position" value)
+  (.-position ^Cursor value))
+
+(defn remaining
+  "Return the number of bytes remaining in a Cursor's Window."
+  [value]
+  (require-cursor! "jolt.bytes/remaining" value)
+  (- (count (cursor-window value))
+     (cursor-position value)))
+
+(defn read-window
+  "Transactionally read `size` bytes from an immutable Cursor.
+
+  Success returns `{:status :ok :window child :cursor next}`. Insufficient
+  input returns `{:status :insufficient-input :window nil :cursor original}`.
+  Acceptance compares `size` to remaining before adding it to the position, so
+  a fixed-width runtime cannot turn an oversized request into a false success."
+  [value size]
+  (require-cursor! "jolt.bytes/read-window" value)
+  (require-integer! "jolt.bytes/read-window" :size size)
+  (when (neg? size)
+    (fail! :invalid-read-size
+           "jolt.bytes/read-window size must be non-negative"
+           {:size size}))
+  (let [available (remaining value)]
+    (if (<= size available)
+      (let [position (cursor-position value)
+            next-position (+ position size)
+            view (cursor-window value)]
+        {:status :ok
+         :window (slice view position next-position)
+         :cursor (Cursor. view next-position)})
+      {:status :insufficient-input
+       :window nil
+       :cursor value})))

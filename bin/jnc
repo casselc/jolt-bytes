@@ -1,0 +1,38 @@
+#!/bin/sh
+# Run jolt-bytes against the proposal Jolt fork that supplies the generic
+# collection-interface dispatch required by Window.
+set -eu
+
+if [ -n "${JOLT_UPSTREAM:-}" ]; then
+    if [ ! -x "$JOLT_UPSTREAM/bin/joltc" ]; then
+        echo "jnc: JOLT_UPSTREAM=$JOLT_UPSTREAM has no bin/joltc" >&2
+        exit 1
+    fi
+else
+    for candidate in \
+        /home/chuck/ai-src/worktrees/jolt-upstream-6-8 \
+        /home/chuck/ai-src/jolt-upstream \
+        "$(dirname -- "$0")/../../jolt-upstream"
+    do
+        if [ -x "$candidate/bin/joltc" ]; then
+            JOLT_UPSTREAM="$candidate"
+            break
+        fi
+    done
+fi
+
+JOLTC="${JOLT_UPSTREAM:-}/bin/joltc"
+if [ ! -x "$JOLTC" ]; then
+    echo "jnc: could not find the proposal Jolt fork." >&2
+    echo "jnc: set JOLT_UPSTREAM to a checkout containing bin/joltc." >&2
+    exit 1
+fi
+
+JOLT_BYTES_ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
+export JOLT_BYTES_ROOT
+export JOLT_PWD="${JOLT_PWD:-$JOLT_BYTES_ROOT}"
+export JOLT_AOT_CACHE="${JOLT_AOT_CACHE:-0}"
+export CHEZ="${CHEZ:-scheme}"
+
+exec "$JOLTC" "$@"
+
