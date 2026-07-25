@@ -53,8 +53,17 @@ bin/jnc -M:test
 clojure -Srepro -M:jvm-test
 bin/jnc -A:hegel -m hegel.install
 bin/jnc -M:hegel
+bin/jnc -M:bench jolt
+clojure -Srepro -M:bench jvm
 ```
 
-The exhaustive oracle suite and Hegel properties are added in the subsequent
-test commits. The provenance and limits of those checks are recorded under
-`docs/`.
+The base test runs all 969 valid bounded parents, 20,349 valid Window slices,
+2,601 Cursor reads, and 4,845 accepted two-read compositions from the vendored
+Ansatz oracles. `bin/verify-oracle-digests` checks the artifacts before a
+runtime gate. Hegel then explores larger runtime values and reproduces both
+deliberate buggy controls at their pinned shrink minima.
+
+The claims, trust boundary, runtime-only evidence, and reproduction pins are
+recorded in [docs/PROOFS-AND-ORACLES.md](docs/PROOFS-AND-ORACLES.md).
+Non-gating performance evidence is recorded in
+[docs/PERFORMANCE.md](docs/PERFORMANCE.md).

@@ -28,6 +28,5 @@
   test-jvm "clojure -Srepro -M:jvm-test"
   setup-hegel "bin/jnc -A:hegel -m hegel.install"
   test-hegel "bin/jnc -M:hegel"
-  bench-jolt "bin/jnc -M:bench"
-  bench-jvm "clojure -Srepro -M:bench"}}
-
+  bench-jolt "bin/jnc -M:bench jolt"
+  bench-jvm "clojure -Srepro -M:bench jvm"}}
