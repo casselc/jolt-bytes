@@ -38,6 +38,13 @@
     (catch IndexOutOfBoundsException _
       true)))
 
+(defn- throws? [f]
+  (try
+    (f)
+    false
+    (catch Throwable _
+      true)))
+
 (defn- project-root []
   (or (System/getenv "JOLT_BYTES_ROOT")
       (System/getProperty "user.dir")))
@@ -69,7 +76,9 @@
         middle (bytes/window backing 1 3)
         child (bytes/slice full 1 4)
         tail (bytes/slice child 1)
-        empty-tail (bytes/slice full 4 4)]
+        empty-tail (bytes/slice full 4 4)
+        identity-hash (hash full)
+        keyed {full :present}]
     (check= [0 127 -128 -1] (vec full)
             "Window traversal must be signed")
     (check= [127 -128] (vec middle)
@@ -94,18 +103,38 @@
              (instance? clojure.lang.IReduce full)
              (instance? clojure.lang.IReduceInit full)]
             "Window must declare every selected core interface")
+    (check= [false false]
+            [(instance? clojure.lang.Sequential full)
+             (instance? clojure.lang.ILookup full)]
+            "Window must not imply unselected collection interfaces")
     (check! (identical? full full)
             "Window must preserve reflexive identity")
     (check! (not (= full same-bytes))
             "separate Window descriptors must not gain content equality")
+    (check= 2 (count {full :first same-bytes :second})
+            "identity-distinct Windows must remain distinct map keys")
     (check= [-128 :missing]
             [(nth full 2) (nth full 99 :missing)]
             "Indexed access must use signed bytes and a not-found arm")
+    (check= [127 127]
+            [(nth full 1.9) (nth full 1.9 :missing)]
+            "Indexed access must retain the JVM integer-coercion boundary")
     (check! (index-error? #(nth full 99))
             "two-argument nth must throw for an invalid index")
+    (check! (throws? #(nth full :not-a-number :missing))
+            "Indexed access must reject a non-numeric index before not-found")
     (check= [-2 98]
             [(reduce + full) (reduce + 100 full)]
             "both reduction arities must traverse signed bytes")
+    (check= ["0,127,-128,-1" "init,0,127,-128,-1"]
+            [(reduce (fn [acc item]
+                       (str acc "," item))
+                     full)
+             (reduce (fn [acc item]
+                       (str acc "," item))
+                     "init"
+                     full)]
+            "both reduction arities must preserve traversal order")
     (check= :empty
             (reduce (fn
                       ([] :empty)
@@ -123,6 +152,10 @@
     (aset-byte backing 1 -7)
     (check= -7 (nth child 0)
             "a child Window must observe mutation through the retained alias")
+    (check= identity-hash (hash full)
+            "Window identity hash must survive backing mutation")
+    (check= :present (get keyed full)
+            "Window must remain a usable identity key after backing mutation")
     (check= -128 (nth tail 0)
             "nested slices must retain the expected absolute offset"))
 
@@ -149,7 +182,8 @@
         success (bytes/read-window original 2)
         failure (bytes/read-window original 9)
         zero (bytes/read-window original 0)
-        exact (bytes/read-window (bytes/cursor view 2) 2)]
+        exact (bytes/read-window (bytes/cursor view 2) 2)
+        same-state (bytes/cursor view 1)]
     (check= [false false false false false]
             [(seqable? original)
              (counted? original)
@@ -162,6 +196,10 @@
              (bytes/remaining original)
              (bytes/remaining (:cursor success))]
             "Cursor position and remaining must be derived from its Window")
+    (check! (not (= original same-state))
+            "Cursor equality must not vary structurally by runtime")
+    (check= 2 (count {original :first same-state :second})
+            "identity-distinct Cursors must remain distinct map keys")
     (check= :ok (:status success)
             "sufficient input must succeed")
     (check= [20 30] (vec (:window success))
@@ -235,9 +273,9 @@
           "Window proof closure rows changed")
   (check! (every? #(= :safe (:safety %)) (:constants closure))
           "Window proof closure must contain only safe declarations")
-  (check! (not-any? #{:axiom :opaque :quot}
-                    (map :tag (:constants closure)))
-          "Window proof closure must exclude forbidden declaration tags")
+  (check! (every? #{:induct :def :ctor :recursor :thm}
+                  (map :tag (:constants closure)))
+          "Window proof closure must contain only admitted declaration tags")
   (check= [1 0 1 1 1 1 0]
           (let [control (get-in provenance [:controls :buggy-empty-tail])]
             [(:capacity control)
@@ -314,9 +352,9 @@
           "Cursor proof closure rows changed")
   (check! (every? #(= :safe (:safety %)) (:constants closure))
           "Cursor proof closure must contain only safe declarations")
-  (check! (not-any? #{:axiom :opaque :quot}
-                    (map :tag (:constants closure)))
-          "Cursor proof closure must exclude forbidden declaration tags")
+  (check! (every? #{:induct :def :ctor :recursor :thm}
+                  (map :tag (:constants closure)))
+          "Cursor proof closure must contain only admitted declaration tags")
   (check= :unsat
           (get-in provenance [:controls :corrected-violation-query :result])
           "Cursor corrected violation control changed")

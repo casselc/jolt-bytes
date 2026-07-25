@@ -46,6 +46,9 @@
   ;; byte[] slots as signed bytes. unchecked-byte makes traversal identical.
   (unchecked-byte (aget backing index)))
 
+(defn- byte-array-length [^bytes backing]
+  (alength backing))
+
 (defn- valid-index?
   [length index]
   (and (integer? index)
@@ -73,15 +76,17 @@
 
   clojure.lang.Indexed
   (nth [_ index]
-    (if (valid-index? length index)
-      (signed-byte-at backing (+ offset index))
-      (throw
-       (IndexOutOfBoundsException.
-        (str "jolt.bytes/Window index out of bounds: " index)))))
+    (let [index (int index)]
+      (if (valid-index? length index)
+        (signed-byte-at backing (+ offset index))
+        (throw
+         (IndexOutOfBoundsException.
+          (str "jolt.bytes/Window index out of bounds: " index))))))
   (nth [_ index not-found]
-    (if (valid-index? length index)
-      (signed-byte-at backing (+ offset index))
-      not-found))
+    (let [index (int index)]
+      (if (valid-index? length index)
+        (signed-byte-at backing (+ offset index))
+        not-found)))
 
   clojure.lang.IReduce
   (reduce [_ f]
@@ -114,10 +119,10 @@
   `[start,end)` absolute byte-array bounds."
   ([backing]
    (require-byte-array! backing)
-   (Window. backing 0 (alength backing)))
+   (Window. backing 0 (byte-array-length backing)))
   ([backing start end]
    (require-byte-array! backing)
-   (let [capacity (alength backing)]
+   (let [capacity (byte-array-length backing)]
      (require-window-bounds! capacity start end)
      (Window. backing start (- end start)))))
 
@@ -160,7 +165,14 @@
               (+ (window-offset value) start)
               (- end start)))))
 
-(deftype Cursor [view position])
+(deftype Cursor [view position]
+  Object
+  (equals [this other]
+    ;; Cursor has no selected value-equality contract. Preserve the JVM
+    ;; deftype default explicitly so Jolt does not expose structural equality.
+    (identical? this other))
+  (hashCode [this]
+    (System/identityHashCode this)))
 
 (defn cursor
   "Create an immutable Cursor at position zero, or at an explicit position
@@ -199,7 +211,7 @@
   [value]
   (require-cursor! "jolt.bytes/remaining" value)
   (- (count (cursor-window value))
-     (cursor-position value)))
+     (.-position ^Cursor value)))
 
 (defn read-window
   "Transactionally read `size` bytes from an immutable Cursor.
@@ -215,11 +227,11 @@
     (fail! :invalid-read-size
            "jolt.bytes/read-window size must be non-negative"
            {:size size}))
-  (let [available (remaining value)]
+  (let [view (cursor-window value)
+        position (.-position ^Cursor value)
+        available (- (count view) position)]
     (if (<= size available)
-      (let [position (cursor-position value)
-            next-position (+ position size)
-            view (cursor-window value)]
+      (let [next-position (+ position size)]
         {:status :ok
          :window (slice view position next-position)
          :cursor (Cursor. view next-position)})
