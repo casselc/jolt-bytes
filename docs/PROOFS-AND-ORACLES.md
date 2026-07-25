@@ -46,7 +46,8 @@ checks parent length, child length, signed contents at the derived absolute
 offset, parent containment, and backing containment. It separately checks the
 selected collection interfaces, reduction arities and early termination,
 empty/full/nested bounds, invalid-input classes, mutable alias observation,
-identity equality, and signed traversal.
+identity equality, and signed traversal. Cursor also states identity equality
+explicitly rather than exposing a runtime-dependent default.
 
 The deliberately wrong formula `child-length = end` retains the oracle's
 empty-tail witness:
@@ -55,9 +56,9 @@ empty-tail witness:
 {:capacity 1 :offset 0 :length 1 :start 1 :end 1}
 ```
 
-Hegel explores 500 larger, dependently generated valid descriptors through
-capacity 256. The deliberate wrong formula reproducibly shrinks back to that
-witness with `:flaky? false`.
+Hegel explores 500 larger, dependently generated valid descriptors, 500 nested
+slices, and 500 invalid-input cases through capacity 256. The deliberate wrong
+formula reproducibly shrinks back to that witness with `:flaky? false`.
 
 ## Cursor claims
 
@@ -108,8 +109,14 @@ The JVM and proposal-Jolt suites therefore additionally check:
 - overflow-safe rejection of a `Long/MAX_VALUE` request before position
   addition.
 
-On the pinned proposal fork both complete suites report 130,998 assertions.
+On the pinned proposal fork both complete suites report 131,007 assertions.
 The JVM Clojure 1.12.2 lane reports the same count and result.
+
+Those semantic suites are necessary but not sufficient for release: the
+separate bare-deftype prerequisite gate currently passes 15/15 controls on the
+JVM and fails 13 of them on proposal Jolt. See
+[`CORE-PREREQUISITES.md`](CORE-PREREQUISITES.md). Until core distinguishes
+deftype from defrecord map behavior, this package is a blocked checkpoint.
 
 ## Trust boundary and rejected claims
 
@@ -136,9 +143,10 @@ not emitted into production code or treated as a proof-carrying executable.
 ## Reproduction
 
 ```bash
-bin/verify-oracle-digests
 bin/jnc -M:test
-clojure -Srepro -M:jvm-test
+bin/test-jvm
+clojure -Srepro -M:jvm-core-prereq
+bin/jnc -M:core-prereq
 bin/jnc -M:hegel
 ```
 
@@ -149,8 +157,7 @@ The Hegel alias pins `jolt-hegel` commit
 
 An unadorned `deftype` currently has structural `=` on the pinned proposal
 Jolt, while JVM Clojure gives it identity equality. Window cannot leave that
-contract implicit, so it declares `Object.equals` as `identical?` and uses
-`System/identityHashCode`. This keeps the package contract portable without
-making a core change here. Generic default-`deftype` equality parity remains a
-proposal-Jolt follow-up.
-
+contract implicit, so Window and provisional Cursor declare `Object.equals` as
+`identical?` and use `System/identityHashCode`. This keeps the package contract
+portable without making a core change here. Generic default-`deftype` equality
+parity remains a proposal-Jolt follow-up.

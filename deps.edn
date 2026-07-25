@@ -11,6 +11,16 @@
    {org.clojure/clojure {:mvn/version "1.12.2"}}
    :main-opts ["-m" "jolt.bytes.test-runner" "jvm"]}
 
+  :core-prereq
+  {:extra-paths ["test"]
+   :main-opts ["-m" "jolt.bytes.core-prerequisite-runner" "jolt"]}
+
+  :jvm-core-prereq
+  {:extra-paths ["test"]
+   :extra-deps
+   {org.clojure/clojure {:mvn/version "1.12.2"}}
+   :main-opts ["-m" "jolt.bytes.core-prerequisite-runner" "jvm"]}
+
   :hegel
   {:extra-paths ["test" "test/hegel"]
    :extra-deps
@@ -25,7 +35,9 @@
 
  :tasks
  {test "bin/jnc -M:test"
-  test-jvm "clojure -Srepro -M:jvm-test"
+  test-jvm "bin/test-jvm"
+  core-prereq "bin/jnc -M:core-prereq"
+  core-prereq-jvm "clojure -Srepro -M:jvm-core-prereq"
   setup-hegel "bin/jnc -A:hegel -m hegel.install"
   test-hegel "bin/jnc -M:hegel"
   bench-jolt "bin/jnc -M:bench jolt"

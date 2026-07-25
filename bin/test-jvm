@@ -7,4 +7,3 @@ root="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
 export JOLT_BYTES_ROOT="$root"
 cd "$root"
 exec clojure -Srepro -M:jvm-test "$@"
-

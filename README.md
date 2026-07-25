@@ -3,6 +3,13 @@
 `jolt.bytes` is a dependency-free, incubating byte-view library for Jolt and
 the JVM. It is intentionally smaller than `java.nio.ByteBuffer`.
 
+Status: the Window/Cursor implementation, exhaustive oracles, and Hegel
+properties pass, but the current proposal Jolt fails the required bare-
+`deftype` parity gate. It exposes fields and map operations that the JVM
+rejects, including direct access to a Window's backing array. See
+[docs/CORE-PREREQUISITES.md](docs/CORE-PREREQUISITES.md). This package is
+therefore a blocked checkpoint, not a completed portable release.
+
 The production API currently contains:
 
 ```clojure
@@ -24,9 +31,10 @@ signed bytes on both Jolt and the JVM. Its equality is object identity, not
 byte content. It implements exactly `Seqable`, `Counted`, `Indexed`, `IReduce`,
 and `IReduceInit`; it is not `Sequential` or a persistent collection.
 
-`Cursor` is provisional and has no collection protocols. A successful
-`read-window` returns the exact child Window and a new Cursor. Insufficient
-input returns no partial Window and the exact original Cursor:
+`Cursor` is provisional, has no collection protocols, and does not promise
+value equality. A successful `read-window` returns the exact child Window and a
+new Cursor. Insufficient input returns no partial Window and the exact original
+Cursor:
 
 ```clojure
 {:status :ok
@@ -50,18 +58,20 @@ explicit `JOLT_UPSTREAM`.
 
 ```bash
 bin/jnc -M:test
-clojure -Srepro -M:jvm-test
+bin/test-jvm
+clojure -Srepro -M:jvm-core-prereq
+bin/jnc -M:core-prereq  # expected to fail on proposal commit edd4a257
 bin/jnc -A:hegel -m hegel.install
 bin/jnc -M:hegel
 bin/jnc -M:bench jolt
 clojure -Srepro -M:bench jvm
 ```
 
-The base test runs all 969 valid bounded parents, 20,349 valid Window slices,
-2,601 Cursor reads, and 4,845 accepted two-read compositions from the vendored
-Ansatz oracles. `bin/verify-oracle-digests` checks the artifacts before a
-runtime gate. Hegel then explores larger runtime values and reproduces both
-deliberate buggy controls at their pinned shrink minima.
+Both canonical base-test commands verify the vendored artifact digests before
+running all 969 valid bounded parents, 20,349 valid Window slices, 2,601 Cursor
+reads, and 4,845 accepted two-read compositions. Hegel then explores larger
+runtime values and reproduces both deliberate buggy controls at their pinned
+shrink minima.
 
 The claims, trust boundary, runtime-only evidence, and reproduction pins are
 recorded in [docs/PROOFS-AND-ORACLES.md](docs/PROOFS-AND-ORACLES.md).
