@@ -1,12 +1,28 @@
-# Proposal-Jolt core prerequisite
+# Proposal-Jolt core prerequisite: satisfied
 
-`jolt.bytes` is not ready to claim its selected portable surface at proposal
-Jolt commit `edd4a257`. The bounds, traversal, oracle, and Hegel gates pass, but
-the runtime still treats a bare `deftype` as an extensible field map even when
-the value declares no map interfaces.
+The bare-`deftype` prerequisite for `jolt.bytes` is satisfied by the local
+proposal-Jolt checkout
+`/home/chuck/ai-src/worktrees/jolt-upstream-6-8`, branch
+`codex/upstream-improvements-6-8`, at commit
+`6278c5aea0a831405dd69480fb68b8ca1c997c37`.
 
-JVM Clojure and proposal Jolt agree that Window and Cursor do not implement
-`ILookup`. They then diverge:
+On 2026-07-25, a fresh Jolt cache and the JVM Clojure 1.12.2 reference each
+passed all 15 portable controls:
+
+```text
+{:status :verified, :runtime :jolt, :controls 15, :failed []}
+{:status :verified, :runtime :jvm,  :controls 15, :failed []}
+```
+
+This closes the specific core blocker described below. It does not change the
+package's incubating status or make the provisional Cursor API stable.
+
+## Historical failure
+
+At proposal-Jolt commit
+`edd4a2573b4e5d72f7fcc1252d760eea298cf6c1`, JVM Clojure and Jolt agreed that
+Window and Cursor did not implement `ILookup`, but Jolt nevertheless treated a
+bare `deftype` as an extensible field map:
 
 | Expression | JVM Clojure 1.12.2 | proposal Jolt `edd4a257` |
 | --- | --- | --- |
@@ -21,66 +37,78 @@ JVM Clojure and proposal Jolt agree that Window and Cursor do not implement
 | `(find cursor :position)` | throws | `[:position 1]` |
 | Cursor `assoc`/`conj`/`dissoc` | throw | operate on fields |
 
-This is not only cosmetic reflection. It leaks a Window's mutable backing array
-and lets ordinary persistent-map operations construct descriptors that bypass
-all checked bounds. Cursor also has collection behavior despite its selected
-no-collection contract.
+This was not cosmetic reflection. It leaked a Window's mutable backing array,
+allowed ordinary persistent-map operations to construct descriptors that
+bypassed checked bounds, and gave Cursor collection behavior rejected by its
+selected contract.
 
-The runtime already has the right discriminator:
-`host/chez/records.ss:167` defines `jrec-record?`, and only `defrecord`
-registers its type through `register-record-type!`
-(`jolt-core/clojure/core/30-macros.clj:733`). The leaking paths that still
-treat every `jrec` as a record include:
+## Landed core boundary
 
-- `jolt-get-dispatch` at `host/chez/collections.ss:495` and `jrec-ref` at
-  `host/chez/records.ss:375`;
-- the all-`jrec` count, contains, assoc, dissoc, keys/vals, and conj fallbacks
-  beginning at `host/chez/records.ss:566`, `:590`, `:618`, `:635`, `:669`, and
-  `:696`; and
-- record-shaped printing at `host/chez/records.ss:717`.
+The prerequisite was delivered as three local core commits:
 
-The core fix must distinguish bare `deftype` from `defrecord`:
+- `ecc22d78e6d5612b0fdecef98f8e9bd174ec180f`
+  (`fix(runtime): preserve deftype opacity`) makes public generic operations
+  distinguish an opaque bare `deftype` from a map-like `defrecord`;
+- `baa094baa7cd3add85a04d31c9425263cbf4f984`
+  (`docs(proofs): model deftype record boundary`) records corrected, buggy, and
+  non-vacuity models for the boundary; and
+- `6278c5aea0a831405dd69480fb68b8ca1c997c37`
+  (`fix(build): honor selected Chez toolchain`) makes the supporting smoke
+  scripts use the selected Chez executable.
 
-- bare deftype values follow JVM behavior for `get`, keyword invocation,
-  `count`, `contains?`, `find`, `assoc`, `conj`, and `dissoc`;
-- actual defrecords retain their map-like behavior; and
-- compiled direct field access used inside a type or namespace remains
-  available without becoming public `ILookup`.
+The runtime already had the required discriminator:
+`host/chez/records.ss:174-175` defines `chez-record-type-tbl` and
+`jrec-record?`, while `defrecord` alone calls `register-record-type!` at
+`jolt-core/clojure/core/30-macros.clj:743`. The landed fix applies that
+distinction at the important seams:
 
-There are two compiler-side guards as well. Immutable deftype method fields are
-currently rebound through public `(get instance :field)` in
-`jolt-core/clojure/core/30-macros.clj:478`; they must use explicit field access
-before public `get` stops exposing raw fields. Record-shape materialization and
-scalar replacement must also carry the record/deftype kind so an optimized
-public keyword lookup cannot fold a bare-deftype field read. The relevant
-scalar-replacement path begins at
-`jolt-core/jolt/passes/inline.clj:438`. The supposed deftype control in
-`host/chez/run-inline-body.ss:44` currently constructs a `defrecord`, so it
-does not cover this distinction.
+- `jrec-ref` at `host/chez/records.ss:392` exposes record fields, but an opaque
+  `deftype` can answer only through an explicitly declared lookup interface;
+- generic count, contains, assoc, dissoc, seq, and conj fallbacks are guarded
+  by `jrec-record?` in `host/chez/records.ss`;
+- redefining a record name as a bare `deftype` clears its record marker at
+  `host/chez/records.ss:973-975`;
+- immutable method fields are rebound through explicit `.-field` access at
+  `jolt-core/clojure/core/30-macros.clj:479-484`; and
+- scalar replacement performs public field folding only for shapes marked
+  `:record?` at `jolt-core/jolt/passes/inline.clj:458`.
 
-Do not repair this in `jolt.bytes` by implementing `ILookup`: that would claim
-an interface and public behavior explicitly rejected by RFD 0001.
+Core retains controls for a real `defrecord`, an opaque type, and a type whose
+declared `ILookup` implementation must win even when its keyword matches a
+physical slot. The direct controls are at `test/chez/unit.edn:1359-1366`, with
+optimized method/lookup controls in `host/chez/run-inline-body.ss:44-82`.
 
-The durable differential gate is:
+Implementing `ILookup` in `jolt.bytes` would not have been an acceptable local
+workaround: it would claim a public interface and behavior explicitly rejected
+by Jolt RFD 0001.
+
+## Durable gate
+
+The package retains the differential gate:
 
 ```bash
-clojure -Srepro -M:jvm-core-prereq  # passes 15/15
-bin/jnc -M:core-prereq              # currently exits 1
+clojure -Srepro -M:jvm-core-prereq
+bin/jnc -M:core-prereq
 ```
 
-After the core slice lands, both commands must pass before the package's main
-Jolt gate is considered an acceptance gate.
+The recorded Jolt acceptance run used:
 
-The core parity matrix should additionally retain a real `defrecord` with full
-map behavior and a bare type that explicitly implements `ILookup`; the latter
-must call its `valAt` implementation even when the lookup keyword matches a
-physical field.
+```bash
+env \
+  JOLT_CACHE_DIR=/tmp/jolt-bytes-core-prereq.bU5q4c/jolt-cache \
+  JOLT_AOT_CACHE=1 \
+  CHEZ=/home/chuck/.local/chez-10.4.1/bin/scheme \
+  bin/jnc -M:core-prereq
+```
+
+Both commands must remain 15/15 on any newer core proposed for this package.
 
 ## Identity-hash follow-up
 
 The explicit Window/Cursor equality methods are correct and orthogonal to this
-blocker. Proposal Jolt currently implements `System/identityHashCode` using
-Chez `equal-hash`, however, and a local probe observed collision-only hashes
-across several distinct Windows. Collisions are legal and the mutation/map-key
-controls pass, so this is not a semantic blocker. It should be fixed in core
-before identity-semantic objects are used heavily as hash keys.
+prerequisite. Proposal Jolt implements `System/identityHashCode` using Chez
+`equal-hash`, and an earlier local probe observed collision-only hashes across
+several distinct Windows. Collisions are legal and the mutation/map-key
+controls pass, so this is not a semantic blocker. It remains a core performance
+and distribution follow-up before identity-semantic objects are used heavily
+as hash keys.
