@@ -9,8 +9,11 @@ the runtime gates add, and what remains outside either claim.
 The vendored proof artifacts came from `casselc/jolt` branch
 `spike/ansatz-cursor-oracle`, commit
 `e970912ef70895169ef146ccfc857ac16d8f29d3`. The implementation was developed
-against proposal Jolt commit
-`edd4a2573b4e5d72f7fcc1252d760eea298cf6c1`.
+and revalidated against
+`/home/chuck/ai-src/worktrees/jolt-upstream-6-8`, branch
+`codex/upstream-improvements-6-8`, at proposal-Jolt commit
+`6278c5aea0a831405dd69480fb68b8ca1c997c37`. The reviewed runtime surface is
+package commit `4ffc56bcc3ea02330fd07b6e915e1ecef2a11970`.
 
 Both oracles use:
 
@@ -103,20 +106,47 @@ The JVM and proposal-Jolt suites therefore additionally check:
 - mutable backing alias observation;
 - exact Window interface declarations and absence of collection semantics from
   Cursor;
+- the exact six-Var public namespace surface, with generated raw constructors
+  and Jolt's callable type tokens private;
 - identity rather than content equality for Window;
 - invalid cursor positions and read sizes;
 - exact-tail and zero reads; and
 - overflow-safe rejection of a `Long/MAX_VALUE` request before position
   addition.
 
-On the pinned proposal fork both complete suites report 131,007 assertions.
+On the pinned proposal fork both complete suites report 131,008 assertions.
 The JVM Clojure 1.12.2 lane reports the same count and result.
 
-Those semantic suites are necessary but not sufficient for release: the
-separate bare-deftype prerequisite gate currently passes 15/15 controls on the
-JVM and fails 13 of them on proposal Jolt. See
-[`CORE-PREREQUISITES.md`](CORE-PREREQUISITES.md). Until core distinguishes
-deftype from defrecord map behavior, this package is a blocked checkpoint.
+The separate bare-deftype prerequisite gate also passes 15/15 controls on both
+the JVM and the pinned proposal Jolt. The core boundary fix, historical
+failures, source anchors, and bounded corrected/buggy/non-vacuity models are
+recorded in [`CORE-PREREQUISITES.md`](CORE-PREREQUISITES.md). This removes the
+previous core blocker; it does not stabilize the provisional Cursor API.
+
+## Core representation-boundary evidence
+
+Core commit `ecc22d78e6d5612b0fdecef98f8e9bd174ec180f` distinguishes
+opaque bare `deftype` values from map-like `defrecord` values at public runtime
+and compiler-optimization seams. Commit
+`baa094baa7cd3add85a04d31c9425263cbf4f984` records a bounded Boolean
+counterexample query and its controls under
+`test/chez/formal/deftype-record-boundary-*.smt2`.
+
+The modeled domain contains the record marker, public versus explicit access,
+physical-key match, declared `ILookup`, and record-collection fallback. A
+violation is defined bidirectionally as a private-slot leak, lookup-handler
+bypass, or fabricated record collection shape. Chiasmus verification on
+2026-07-25 reports:
+
+- corrected counterexample query: UNSAT;
+- deliberately shape-first implementation: SAT, with an opaque type leaking its
+  slot, bypassing its declared handler, and receiving record fallback; and
+- non-vacuity control: SAT, with record lookup, declared lookup, explicit field
+  access, and record-only collection behavior all reachable.
+
+This is a bounded abstraction, not a proof of the Scheme implementation. The
+portable 15/15 differential gate and the 131,008-assertion JVM/Jolt suites are
+its executable semantic companions.
 
 ## Trust boundary and rejected claims
 
@@ -133,6 +163,8 @@ replacement claims. They do not prove:
 - an unbounded inequality-to-witness conversion;
 - fixed-width arithmetic in every possible runtime;
 - exclusive ownership of a mutable backing array;
+- validity of values manufactured through direct host constructors or explicit
+  field interop outside the public Clojure API;
 - native-memory lifetime or operation leases;
 - thread safety, cancellation, scheduling, or durability; or
 - allocation and throughput bounds.
@@ -155,9 +187,17 @@ The Hegel alias pins `jolt-hegel` commit
 
 ## Proposal-Jolt compatibility finding
 
-An unadorned `deftype` currently has structural `=` on the pinned proposal
-Jolt, while JVM Clojure gives it identity equality. Window cannot leave that
-contract implicit, so Window and provisional Cursor declare `Object.equals` as
-`identical?` and use `System/identityHashCode`. This keeps the package contract
-portable without making a core change here. Generic default-`deftype` equality
-parity remains a proposal-Jolt follow-up.
+The pinned core now makes an unadorned `deftype` opaque to generic map
+operations, but it still gives two separately constructed same-field values
+structural `=`, while JVM Clojure gives them identity equality. Window cannot
+leave that contract implicit, so Window and provisional Cursor declare
+`Object.equals` as `identical?` and use `System/identityHashCode`. Generic
+default-`deftype` equality parity remains a proposal-Jolt follow-up.
+
+The package also marks the generated `->Window` and `->Cursor` Vars private.
+Because Jolt represents each type token as a callable Var while the JVM
+resolves it as a Class, the package conditionally marks Jolt's `Window` and
+`Cursor` type-token Vars private too. That protects the advertised Clojure
+namespace surface, not the representation against deliberate direct class
+construction or reflection; such host interop is outside the checked API
+contract.

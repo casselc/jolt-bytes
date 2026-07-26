@@ -3,12 +3,13 @@
 `jolt.bytes` is a dependency-free, incubating byte-view library for Jolt and
 the JVM. It is intentionally smaller than `java.nio.ByteBuffer`.
 
-Status: the Window/Cursor implementation, exhaustive oracles, and Hegel
-properties pass, but the current proposal Jolt fails the required bare-
-`deftype` parity gate. It exposes fields and map operations that the JVM
-rejects, including direct access to a Window's backing array. See
-[docs/CORE-PREREQUISITES.md](docs/CORE-PREREQUISITES.md). This package is
-therefore a blocked checkpoint, not a completed portable release.
+Status: the Window/Cursor implementation, exhaustive oracles, Hegel properties,
+and bare-`deftype` parity gate pass against the local proposal-Jolt fork at
+`6278c5aea0a831405dd69480fb68b8ca1c997c37`. The core prerequisite and its
+historical failure are recorded in
+[docs/CORE-PREREQUISITES.md](docs/CORE-PREREQUISITES.md). This remains an
+incubating checkpoint rather than a stable release because Cursor is
+provisional and consumer-level performance evidence is still pending.
 
 The production API currently contains:
 
@@ -50,9 +51,15 @@ Callers retain responsibility for coordinating mutations through any raw-array
 alias. These types establish bounds and transactional position semantics; they
 do not establish exclusive ownership or native-operation leases.
 
+The generated `->Window` and `->Cursor` Vars, plus Jolt's callable type-token
+Vars, are private, so ordinary namespace consumers must use the validating
+constructors above. Direct host interop with the underlying classes remains an
+unsupported trusted boundary and can bypass those checks.
+
 ## Local checks
 
-This branch targets the proposal Jolt fork. `bin/jnc` finds
+This branch targets proposal-Jolt commit
+`6278c5aea0a831405dd69480fb68b8ca1c997c37`. `bin/jnc` finds
 `/home/chuck/ai-src/worktrees/jolt-upstream-6-8` by default or accepts an
 explicit `JOLT_UPSTREAM`.
 
@@ -60,7 +67,7 @@ explicit `JOLT_UPSTREAM`.
 bin/jnc -M:test
 bin/test-jvm
 clojure -Srepro -M:jvm-core-prereq
-bin/jnc -M:core-prereq  # expected to fail on proposal commit edd4a257
+bin/jnc -M:core-prereq
 bin/jnc -A:hegel -m hegel.install
 bin/jnc -M:hegel
 bin/jnc -M:bench jolt
@@ -68,10 +75,10 @@ clojure -Srepro -M:bench jvm
 ```
 
 Both canonical base-test commands verify the vendored artifact digests before
-running all 969 valid bounded parents, 20,349 valid Window slices, 2,601 Cursor
-reads, and 4,845 accepted two-read compositions. Hegel then explores larger
-runtime values and reproduces both deliberate buggy controls at their pinned
-shrink minima.
+running 131,008 assertions over all 969 valid bounded parents, 20,349 valid
+Window slices, 2,601 Cursor reads, and 4,845 accepted two-read compositions.
+Hegel then runs five properties for 500 cases each over larger runtime values
+and reproduces both deliberate buggy controls at their pinned shrink minima.
 
 The claims, trust boundary, runtime-only evidence, and reproduction pins are
 recorded in [docs/PROOFS-AND-ORACLES.md](docs/PROOFS-AND-ORACLES.md).

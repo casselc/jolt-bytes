@@ -56,6 +56,22 @@ The prerequisite was delivered as three local core commits:
   (`fix(build): honor selected Chez toolchain`) makes the supporting smoke
   scripts use the selected Chez executable.
 
+The checked-in Boolean model bounds the question to the record marker, public
+versus explicit access, physical-key match, declared lookup handler, and
+record-collection fallback. Its asserted violation is any opaque-slot leak,
+declared-handler bypass, or fabricated record collection shape. On 2026-07-25,
+Chiasmus verified:
+
+- `deftype-record-boundary-corrected.smt2`: UNSAT counterexample query;
+- `deftype-record-boundary-buggy.smt2`: SAT, witnessing all three failures for
+  a bare type with a same-named physical slot and declared lookup handler; and
+- `deftype-record-boundary-nonvacuity.smt2`: SAT, retaining record lookup,
+  declared deftype lookup, explicit field access, and record-only collection
+  fallback.
+
+The 15 runtime controls are the semantic companion to that abstraction; the
+model alone does not prove the complete Scheme runtime or compiler.
+
 The runtime already had the required discriminator:
 `host/chez/records.ss:174-175` defines `chez-record-type-tbl` and
 `jrec-record?`, while `defrecord` alone calls `register-record-type!` at

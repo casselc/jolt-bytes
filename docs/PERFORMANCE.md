@@ -15,20 +15,23 @@ clojure -Srepro -M:bench jvm
 
 The 2026-07-25 sample ran under WSL2 on an 8-vCPU 11th-generation Intel
 i7-1185G7. The JVM lane used OpenJDK 25.0.2 and Clojure 1.12.2. The Jolt lane
-used proposal commit `edd4a257` and the local Chez
-`10.5.0-pre-release.1` executable. Times are nanoseconds.
+used proposal commit
+`6278c5aea0a831405dd69480fb68b8ca1c997c37` and the official Chez 10.4.1
+executable at `/home/chuck/.local/chez-10.4.1/bin/scheme`. Times are
+nanoseconds. These are single bounded post-review samples, not selected best
+runs.
 
 | Operation | JVM ns/op | Jolt ns/op | Bytes represented per operation |
 | --- | ---: | ---: | ---: |
-| direct array index | 61 | 425 | 1 |
-| Window `nth` | 117 | 2,292 | 1 |
-| Window `reduce` | 46,760 | 3,472,275 | 4,096 |
-| one-byte `slice` | 218 | 9,876 | 1 |
-| full-Window `slice` | 176 | 8,771 | 4,096 |
-| one-byte Cursor read | 290 | 14,755 | 1 |
-| full-Window Cursor read | 226 | 15,110 | 4,096 |
-| explicit-offset one-byte read | 28 | 34 | 1 |
-| explicit-offset full read | 85 | 48 | 4,096 |
+| direct array index | 59 | 357 | 1 |
+| Window `nth` | 116 | 5,675 | 1 |
+| Window `reduce` | 48,675 | 3,905,424 | 4,096 |
+| one-byte `slice` | 203 | 22,140 | 1 |
+| full-Window `slice` | 70 | 22,595 | 4,096 |
+| one-byte Cursor read | 224 | 31,814 | 1 |
+| full-Window Cursor read | 165 | 25,862 | 4,096 |
+| explicit-offset one-byte read | 38 | 34 | 1 |
+| explicit-offset full read | 33 | 55 | 4,096 |
 
 The small and full slice timings are in the same order on each runtime even
 though the full descriptor represents 4,096 bytes. Cursor read time is also
@@ -37,11 +40,11 @@ traversing the returned bytes. These observations are consistent with O(1)
 descriptor construction; timing alone is not a proof.
 
 The explicit-offset reference shows why Cursor remains provisional: in this
-microbenchmark its one-byte result-map plus two-descriptor allocation is
-roughly an order of magnitude slower than explicit offset arithmetic on the
-JVM and hundreds of times slower on Jolt. That is a real design signal, but not
-yet a parser-level throughput result; a consumer benchmark should decide
-whether the transactional value API earns its allocation cost.
+microbenchmark its one-byte result-map plus two-descriptor allocation is about
+6 times slower than explicit offset arithmetic on the JVM and about 950 times
+slower on Jolt. That is a real design signal, but not yet a parser-level
+throughput result; a consumer benchmark should decide whether the transactional
+value API earns its allocation cost.
 
 The benchmark caught one concrete JVM defect before the sample above. Without
 the byte-array type hint on the private element accessor, Window `nth` measured

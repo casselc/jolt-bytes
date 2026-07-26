@@ -1,7 +1,7 @@
 (ns jolt.bytes.core-prerequisite-runner
   "Portable controls for the generic bare-deftype behavior required by
-  jolt.bytes. The proposal Jolt fork currently fails this gate; JVM Clojure is
-  the semantic reference."
+  jolt.bytes. JVM Clojure is the semantic reference; the proposal fork must
+  match it before its main package suite is an acceptance gate."
   (:require [jolt.bytes :as bytes]))
 
 (defn- throws? [f]
