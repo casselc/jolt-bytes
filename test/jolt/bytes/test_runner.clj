@@ -70,8 +70,8 @@
         (range start (+ start length))))
 
 (defn- verify-production-surface! []
-  (check= '#{window slice cursor cursor-window cursor-position remaining
-             read-window}
+  (check= '#{window slice copy-into! cursor cursor-window cursor-position
+             remaining read-window}
           (set (keys (ns-publics 'jolt.bytes)))
           "the public namespace must contain only the selected production API")
 
@@ -182,6 +182,51 @@
     (check= expected (error-reason thunk)
             "Window invalid input must fail explicitly"))
 
+  (let [source-array (byte-array [0 1 2 3 4 5])
+        source (bytes/window source-array 1 4)
+        target (byte-array [-1 -1 -1 -1 -1 -1])
+        returned (bytes/copy-into! source target 2)]
+    (check! (identical? target returned)
+            "copy-into! must return its mutated target")
+    (check= [-1 -1 1 2 3 -1] (vec (bytes/window target))
+            "copy-into! must copy the complete Window at the target offset")
+    (let [forward (byte-array [0 1 2 3 4 5])
+          backward (byte-array [0 1 2 3 4 5])]
+      (bytes/copy-into! (bytes/window forward 0 4) forward 1)
+      (bytes/copy-into! (bytes/window backward 1 5) backward 0)
+      (check= [0 0 1 2 3 5] (vec forward)
+              "copy-into! must preserve forward-overlap memmove semantics")
+      (check= [1 2 3 4 4 5] (vec backward)
+              "copy-into! must preserve backward-overlap memmove semantics"))
+    (check! (identical?
+             target
+             (bytes/copy-into!
+              (bytes/window source-array 6 6) target 6))
+            "an empty Window may copy at the exact target boundary"))
+
+  (doseq [[expected thunk]
+          [[:invalid-window
+            #(bytes/copy-into! :not-a-window (byte-array 0))]
+           [:invalid-copy-target
+            #(bytes/copy-into!
+              (bytes/window (byte-array 0)) [])]
+           [:invalid-integer
+            #(bytes/copy-into!
+              (bytes/window (byte-array 0)) (byte-array 0) 0.5)]
+           [:invalid-copy-bounds
+            #(bytes/copy-into!
+              (bytes/window (byte-array 0)) (byte-array 0) -1)]
+           [:invalid-copy-bounds
+            #(bytes/copy-into!
+              (bytes/window (byte-array 1)) (byte-array 1) 1)]
+           [:invalid-copy-bounds
+            #(bytes/copy-into!
+              (bytes/window (byte-array 0))
+              (byte-array 0)
+              9223372036854775807)]]]
+    (check= expected (error-reason thunk)
+            "copy-into! invalid input must fail explicitly"))
+
   (let [view (bytes/window (byte-array [10 20 30 40]))
         original (bytes/cursor view 1)
         success (bytes/read-window original 2)
@@ -258,6 +303,37 @@
                                  -1)]]]
     (check= expected (error-reason thunk)
             "Cursor invalid input must fail explicitly")))
+
+(defn- copied-model
+  [snapshot source-start source-end target-offset]
+  (reduce
+   (fn [result index]
+     (assoc result
+            (+ target-offset index)
+            (nth snapshot (+ source-start index))))
+   snapshot
+   (range (- source-end source-start))))
+
+(defn- verify-window-copy! []
+  (let [cases (atom 0)]
+    (doseq [capacity (range 9)
+            source-start (range (inc capacity))
+            source-end (range source-start (inc capacity))
+            target-offset
+            (range (inc (- capacity (- source-end source-start))))]
+      (let [backing (deterministic-backing capacity)
+            snapshot (vec backing)
+            source (bytes/window backing source-start source-end)
+            expected
+            (copied-model
+             snapshot source-start source-end target-offset)
+            returned (bytes/copy-into! source backing target-offset)]
+        (check! (identical? backing returned)
+                "bounded copy must return the target")
+        (check= expected (vec backing)
+                "bounded overlapping copy disagrees with snapshot semantics")
+        (swap! cases inc)))
+    {:overlap-cases @cases}))
 
 (defn- verify-window-provenance! [provenance closure oracle]
   (check= :jolt.bytes/window-slice/v1 (:id provenance)
@@ -492,12 +568,14 @@
   (verify-source-manifest!)
   (verify-production-surface!)
   (let [window-result (verify-window-oracle!)
-        cursor-result (verify-cursor-oracle!)]
+        cursor-result (verify-cursor-oracle!)
+        copy-result (verify-window-copy!)]
     {:status :verified
      :runtime (keyword runtime)
      :assertions @assertion-count
      :window window-result
-     :cursor cursor-result}))
+     :cursor cursor-result
+     :copy copy-result}))
 
 (defn -main [& [runtime]]
   (try

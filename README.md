@@ -18,6 +18,8 @@ The production API currently contains:
 (window byte-array start end)
 (slice window start)
 (slice window start end)
+(copy-into! window target-byte-array)
+(copy-into! window target-byte-array target-offset)
 
 (cursor window)
 (cursor window position)
@@ -32,6 +34,9 @@ half-open bounds are strict, nested slices are O(1), and traversal reports
 signed bytes on both Jolt and the JVM. Its equality is object identity, not
 byte content. It implements exactly `Seqable`, `Counted`, `Indexed`, `IReduce`,
 and `IReduceInit`; it is not `Sequential` or a persistent collection.
+`copy-into!` copies the entire Window through the runtime's overlap-safe bulk
+copy primitive after validating the destination range; it returns the mutated
+target and never exposes the Window's backing array.
 
 `Cursor` is provisional, has no collection protocols, and does not promise
 value equality. `cursor-window` returns its exact validated Window without
@@ -72,15 +77,18 @@ clojure -Srepro -M:jvm-core-prereq
 bin/jnc -M:core-prereq
 bin/jnc -A:hegel -m hegel.install
 bin/jnc -M:hegel
+bin/verify-copy-models
 bin/jnc -M:bench jolt
 clojure -Srepro -M:bench jvm
 ```
 
 Both canonical base-test commands verify the vendored artifact digests before
-running 131,008 assertions over all 969 valid bounded parents, 20,349 valid
+running 132,671 assertions over all 969 valid bounded parents, 20,349 valid
 Window slices, 2,601 Cursor reads, and 4,845 accepted two-read compositions.
-Hegel then runs five properties for 500 cases each over larger runtime values
-and reproduces both deliberate buggy controls at their pinned shrink minima.
+That count includes all 825 bounded overlapping whole-Window copies through
+capacity eight. Hegel then runs six properties for 500 cases each over larger
+runtime values and reproduces both deliberate buggy controls at their pinned
+shrink minima.
 
 The claims, trust boundary, runtime-only evidence, and reproduction pins are
 recorded in [docs/PROOFS-AND-ORACLES.md](docs/PROOFS-AND-ORACLES.md).

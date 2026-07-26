@@ -261,6 +261,53 @@
                     :first-size first-size
                     :second-size second-size}))))))))
 
+(defn- copy-overlap-property! []
+  (require-passed!
+   :copy-overlap
+   (h/run-test!
+    {:test-cases 500
+     :seed 20260729
+     :name "jolt.bytes/window-copy-overlap/v1"
+     :database ""
+     :verbosity :quiet}
+    (fn [_]
+      (g/let [capacity (g/integer 0 256)
+              octets (g/vector {:size capacity} (g/octet))
+              source-start (g/integer 0 capacity)
+              source-end (g/integer source-start capacity)
+              target-offset
+              (g/integer
+               0
+               (- capacity (- source-end source-start)))]
+        (let [backing (byte-array (mapv unchecked-byte octets))
+              snapshot (vec octets)
+              source (bytes/window backing source-start source-end)
+              expected
+              (reduce
+               (fn [result index]
+                 (assoc
+                  result
+                  (+ target-offset index)
+                  (nth snapshot (+ source-start index))))
+               snapshot
+               (range (- source-end source-start)))
+              returned (bytes/copy-into! source backing target-offset)
+              actual (mapv #(bit-and (long %) 0xff) (seq backing))]
+          (when-not (identical? backing returned)
+            (fail! "jolt.bytes/window-copy:return-target"
+                   "copy did not return its mutated target"
+                   {:capacity capacity
+                    :source [source-start source-end]
+                    :target-offset target-offset}))
+          (when-not (= expected actual)
+            (fail! "jolt.bytes/window-copy:overlap"
+                   "overlapping copy disagrees with snapshot semantics"
+                   {:capacity capacity
+                    :source [source-start source-end]
+                    :target-offset target-offset
+                    :expected expected
+                    :actual actual}))))))))
+
 (defn- window-shrink-control! []
   (let [result
         (h/run-test!
@@ -352,6 +399,7 @@
           invalid-inputs (invalid-input-property!)
           cursor-transition (cursor-transition-property!)
           cursor-composition (cursor-composition-property!)
+          copy-overlap (copy-overlap-property!)
           window-control (window-shrink-control!)
           cursor-control (cursor-shrink-control!)]
       (println
@@ -363,6 +411,7 @@
          :invalid-input-cases (:valid-test-cases invalid-inputs)
          :cursor-transition-cases (:valid-test-cases cursor-transition)
          :cursor-composition-cases (:valid-test-cases cursor-composition)
+         :copy-overlap-cases (:valid-test-cases copy-overlap)
          :window-shrink-minimum
          (-> window-control :failures first :exception ex-data :case)
          :window-shrink-flaky? (:flaky? window-control)

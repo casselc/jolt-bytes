@@ -1,0 +1,24 @@
+#!/bin/sh
+set -eu
+
+root="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
+
+if ! command -v z3 >/dev/null 2>&1; then
+    echo "verify-copy-models: z3 is required" >&2
+    exit 1
+fi
+
+verify() {
+    expected="$1"
+    model="$2"
+    actual="$(z3 "$root/proofs/models/$model" | sed -n '1p')"
+    if [ "$actual" != "$expected" ]; then
+        echo "verify-copy-models: $model expected $expected, got $actual" >&2
+        exit 1
+    fi
+    echo "$model: $actual"
+}
+
+verify unsat window-copy-bounds-corrected.smt2
+verify sat window-copy-bounds-length-check-buggy.smt2
+verify sat window-copy-bounds-nonvacuity.smt2

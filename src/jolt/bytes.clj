@@ -174,6 +174,44 @@
               (+ (window-offset value) start)
               (- end start)))))
 
+(defn copy-into!
+  "Copy every byte in `source` into `target` beginning at `target-offset`.
+
+  The destination must be a byte array and the complete copy must fit. Source
+  and target may share storage; overlap has `System/arraycopy`/memmove
+  semantics. Returns the mutated target without exposing the Window's backing
+  array."
+  ([source target]
+   (copy-into! source target 0))
+  ([source target target-offset]
+   (require-window! "jolt.bytes/copy-into!" source)
+   (when-not (bytes? target)
+     (fail! :invalid-copy-target
+            "jolt.bytes/copy-into! requires a byte-array target"
+            {:target target}))
+   (require-integer!
+    "jolt.bytes/copy-into!" :target-offset target-offset)
+   (let [source-length (count source)
+         target-capacity (byte-array-length target)]
+     ;; Compare the length with remaining capacity before adding it, so a
+     ;; fixed-width runtime cannot turn an oversized offset into false success.
+     (when-not (and (<= 0 target-offset)
+                    (<= target-offset target-capacity)
+                    (<= source-length
+                        (- target-capacity target-offset)))
+       (fail! :invalid-copy-bounds
+              "jolt.bytes/copy-into! source must fit in the target"
+              {:source-length source-length
+               :target-capacity target-capacity
+               :target-offset target-offset}))
+     (System/arraycopy
+      (window-backing source)
+      (window-offset source)
+      target
+      target-offset
+      source-length)
+     target)))
+
 (deftype Cursor [view position]
   Object
   (equals [this other]

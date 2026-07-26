@@ -106,7 +106,7 @@ The JVM and proposal-Jolt suites therefore additionally check:
 - mutable backing alias observation;
 - exact Window interface declarations and absence of collection semantics from
   Cursor;
-- the exact seven-Var public namespace surface, with generated raw constructors
+- the exact eight-Var public namespace surface, with generated raw constructors
   and Jolt's callable type tokens private;
 - identity rather than content equality for Window;
 - invalid cursor positions and read sizes;
@@ -114,7 +114,7 @@ The JVM and proposal-Jolt suites therefore additionally check:
 - overflow-safe rejection of a `Long/MAX_VALUE` request before position
   addition.
 
-On the pinned proposal fork both complete suites report 131,008 assertions.
+On the pinned proposal fork both complete suites report 132,671 assertions.
 The JVM Clojure 1.12.2 lane reports the same count and result.
 
 The separate bare-deftype prerequisite gate also passes 15/15 controls on both
@@ -145,8 +145,41 @@ bypass, or fabricated record collection shape. Chiasmus verification on
   access, and record-only collection behavior all reachable.
 
 This is a bounded abstraction, not a proof of the Scheme implementation. The
-portable 15/15 differential gate and the 131,008-assertion JVM/Jolt suites are
+portable 15/15 differential gate and the 132,671-assertion JVM/Jolt suites are
 its executable semantic companions.
+
+## Whole-Window copy
+
+`copy-into!` composes a validated Window with core's overlap-safe
+`System/arraycopy`. It validates the target offset and compares the source
+length with the remaining target capacity before adding them, avoiding a
+fixed-width overflow-shaped false success.
+
+The bounded model in
+`proofs/models/window-copy-bounds-corrected.smt2` asks for any source or
+destination range escape after the implementation accepts. Chiasmus/Z3 reports
+UNSAT with this core:
+
+```text
+source_window_definition
+validated_source_window
+destination_definition
+evaluator_definition
+escape_definition
+violation_definition
+violation_query
+```
+
+The one-fault control omits the destination length-fit check and remains SAT:
+a one-byte valid source copied at offset zero into a zero-capacity target.
+The non-vacuity model is SAT with a nonempty exact-tail in-place overlap:
+capacity `3`, source `[0,2)`, and target offset `1`.
+
+These arithmetic models establish only range geometry. The JVM/Jolt bounded
+runtime gate executes all 825 valid in-place cases through capacity `8` against
+snapshot/memmove semantics. Hegel adds 500 larger overlapping cases. Core's
+`System/arraycopy` implementation and mutable aliases remain runtime trust
+boundaries.
 
 ## Trust boundary and rejected claims
 
@@ -180,6 +213,7 @@ bin/test-jvm
 clojure -Srepro -M:jvm-core-prereq
 bin/jnc -M:core-prereq
 bin/jnc -M:hegel
+bin/verify-copy-models
 ```
 
 The Hegel alias pins `jolt-hegel` commit
