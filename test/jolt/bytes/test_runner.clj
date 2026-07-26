@@ -70,6 +70,10 @@
         (range start (+ start length))))
 
 (defn- verify-production-surface! []
+  (check= '#{window slice cursor cursor-position remaining read-window}
+          (set (keys (ns-publics 'jolt.bytes)))
+          "the public namespace must contain only the selected production API")
+
   (let [backing (byte-array [0 127 128 255])
         full (bytes/window backing)
         same-bytes (bytes/window backing)

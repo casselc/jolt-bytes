@@ -114,6 +114,15 @@
             (recur (inc index) next-acc)))
         acc))))
 
+;; `deftype` publishes its generated ->Window Var unless told otherwise after
+;; expansion. Jolt also represents the Window type token as a Var, while the JVM
+;; resolves it as a Class. Keep both Jolt constructor Vars out of ns-publics
+;; without trying to attach Var metadata to the JVM Class.
+(alter-meta! #'->Window assoc :private true)
+(let [type-token (ns-resolve 'jolt.bytes 'Window)]
+  (when (var? type-token)
+    (alter-meta! type-token assoc :private true)))
+
 (defn window
   "Create a Window over all of `backing`, or over strict half-open
   `[start,end)` absolute byte-array bounds."
@@ -173,6 +182,13 @@
     (identical? this other))
   (hashCode [this]
     (System/identityHashCode this)))
+
+;; As with Window, these Jolt constructor Vars can create an invalid position
+;; and are representation machinery rather than part of the Clojure API.
+(alter-meta! #'->Cursor assoc :private true)
+(let [type-token (ns-resolve 'jolt.bytes 'Cursor)]
+  (when (var? type-token)
+    (alter-meta! type-token assoc :private true)))
 
 (defn cursor
   "Create an immutable Cursor at position zero, or at an explicit position
