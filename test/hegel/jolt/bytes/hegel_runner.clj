@@ -1,6 +1,7 @@
 (ns jolt.bytes.hegel-runner
   (:require [hegel.core :as h]
             [hegel.generator :as g]
+            [hegel.stateful :as hs]
             [jolt.bytes :as bytes]))
 
 (defn- fail!
@@ -17,6 +18,19 @@
 
 (defn- signed-octet [octet]
   (if (> octet 127) (- octet 256) octet))
+
+(defn- unsigned-array [backing]
+  (mapv #(bit-and (long %) 0xff) (seq backing)))
+
+(defn- snapshot-copy [model source-start source-end target-offset]
+  (let [snapshot model]
+    (reduce
+     (fn [result index]
+       (assoc result
+              (+ target-offset index)
+              (nth snapshot (+ source-start index))))
+     model
+     (range (- source-end source-start)))))
 
 (defn- window-property! []
   (require-passed!
@@ -283,16 +297,10 @@
               snapshot (vec octets)
               source (bytes/window backing source-start source-end)
               expected
-              (reduce
-               (fn [result index]
-                 (assoc
-                  result
-                  (+ target-offset index)
-                  (nth snapshot (+ source-start index))))
-               snapshot
-               (range (- source-end source-start)))
+              (snapshot-copy
+               snapshot source-start source-end target-offset)
               returned (bytes/copy-into! source backing target-offset)
-              actual (mapv #(bit-and (long %) 0xff) (seq backing))]
+              actual (unsigned-array backing)]
           (when-not (identical? backing returned)
             (fail! "jolt.bytes/window-copy:return-target"
                    "copy did not return its mutated target"
@@ -307,6 +315,190 @@
                     :target-offset target-offset
                     :expected expected
                     :actual actual}))))))))
+
+(defn- check-composition-state! [state]
+  (let [{:keys [backing model view cursor offset length]} state
+        position (bytes/cursor-position cursor)
+        actual-backing (unsigned-array backing)
+        actual-window (mapv #(bit-and (long %) 0xff) view)
+        expected-window (subvec model offset (+ offset length))]
+    (when-not (= model actual-backing)
+      (fail! "jolt.bytes/stateful-composition:backing"
+             "mutable backing diverged from snapshot-copy model"
+             {:expected model
+              :actual actual-backing}))
+    (when-not (= expected-window actual-window)
+      (fail! "jolt.bytes/stateful-composition:window"
+             "aliased Window diverged after a state transition"
+             {:offset offset
+              :length length
+              :expected expected-window
+              :actual actual-window}))
+    (when-not (identical? view (bytes/cursor-window cursor))
+      (fail! "jolt.bytes/stateful-composition:cursor-window"
+             "Cursor stopped referring to the selected Window"
+             {:offset offset :length length}))
+    (when-not
+     (and (<= 0 position)
+          (<= position length)
+          (= (- length position) (bytes/remaining cursor)))
+      (fail! "jolt.bytes/stateful-composition:cursor-position"
+             "Cursor position or remaining count escaped its Window"
+             {:length length
+              :position position
+              :remaining (bytes/remaining cursor)}))
+    true))
+
+(defn- stateful-composition-property! []
+  (let [observed (atom [])
+        result
+        (require-passed!
+         :stateful-composition
+         (h/run-test!
+          {:test-cases 300
+           :seed 20260730
+           :name "jolt.bytes/window-cursor-copy-state-machine/v1"
+           :database ""
+           :verbosity :quiet}
+          (fn [_]
+            (g/let [capacity (g/integer 0 128)
+                    octets (g/vector {:size capacity} (g/octet))
+                    offset (g/integer 0 capacity)
+                    length (g/integer 0 (- capacity offset))
+                    position (g/integer 0 length)]
+              (let [backing (byte-array (mapv unchecked-byte octets))
+                    view (bytes/window backing offset (+ offset length))
+                    final
+                    (hs/run!
+                     {:initial-state
+                      {:backing backing
+                       :model octets
+                       :capacity capacity
+                       :view view
+                       :cursor (bytes/cursor view position)
+                       :offset offset
+                       :length length
+                       :copied? false
+                       :read-after-copy? false
+                       :slice-after-copy? false}
+                      :rules
+                      [(hs/rule
+                        :copy
+                        (fn [{:keys [backing model capacity] :as state}]
+                          (let [source-start
+                                (h/draw! (g/integer 0 capacity))
+                                source-end
+                                (h/draw!
+                                 (g/integer source-start capacity))
+                                target-offset
+                                (h/draw!
+                                 (g/integer
+                                  0
+                                  (- capacity
+                                     (- source-end source-start))))
+                                source
+                                (bytes/window
+                                 backing source-start source-end)
+                                returned
+                                (bytes/copy-into!
+                                 source backing target-offset)]
+                            (when-not (identical? backing returned)
+                              (fail!
+                               "jolt.bytes/stateful-composition:copy-return"
+                               "copy did not return its mutable target"
+                               {:source [source-start source-end]
+                                :target-offset target-offset}))
+                            (assoc
+                             state
+                             :model
+                             (snapshot-copy
+                              model source-start source-end target-offset)
+                             :copied? true))))
+                       (hs/rule
+                        :read
+                        (fn [{:keys [model cursor offset copied?]
+                              :as state}]
+                          (let [position
+                                (bytes/cursor-position cursor)
+                                size
+                                (h/draw!
+                                 (g/integer 0 (bytes/remaining cursor)))
+                                result (bytes/read-window cursor size)
+                                expected
+                                (subvec model
+                                        (+ offset position)
+                                        (+ offset position size))
+                                actual
+                                (mapv #(bit-and (long %) 0xff)
+                                      (:window result))]
+                            (when-not
+                             (and (= :ok (:status result))
+                                  (= expected actual))
+                              (fail!
+                               "jolt.bytes/stateful-composition:read"
+                               "accepted read disagreed with the mutated model"
+                               {:position position
+                                :size size
+                                :expected expected
+                                :actual actual
+                                :status (:status result)}))
+                            (assoc
+                             state
+                             :cursor (:cursor result)
+                             :read-after-copy?
+                             (or (:read-after-copy? state) copied?)))))
+                       (hs/rule
+                        :failed-read
+                        (fn [{:keys [cursor] :as state}]
+                          (let [size
+                                (+ (bytes/remaining cursor)
+                                   (h/draw! (g/integer 1 32)))
+                                result (bytes/read-window cursor size)]
+                            (when-not
+                             (and (= :insufficient-input (:status result))
+                                  (nil? (:window result))
+                                  (identical? cursor (:cursor result)))
+                              (fail!
+                               "jolt.bytes/stateful-composition:failed-read"
+                               "failed read was not atomic"
+                               {:size size
+                                :status (:status result)}))
+                            state)))
+                       (hs/rule
+                        :slice
+                        (fn [{:keys [view offset length copied?]
+                              :as state}]
+                          (let [start (h/draw! (g/integer 0 length))
+                                end (h/draw! (g/integer start length))
+                                child (bytes/slice view start end)
+                                child-length (- end start)
+                                position
+                                (h/draw! (g/integer 0 child-length))]
+                            (assoc
+                             state
+                             :view child
+                             :cursor (bytes/cursor child position)
+                             :offset (+ offset start)
+                             :length child-length
+                             :slice-after-copy?
+                             (or (:slice-after-copy? state) copied?)))))
+                       ]
+                      :invariants
+                      [(hs/invariant
+                        :model-matches-runtime
+                        check-composition-state!)]})]
+                (swap!
+                 observed conj
+                 (select-keys
+                  final
+                  [:copied? :read-after-copy? :slice-after-copy?])))))))]
+    (when-not (and (some :read-after-copy? @observed)
+                   (some :slice-after-copy? @observed))
+      (throw
+       (ex-info
+        "stateful byte composition did not cover post-copy consumers"
+        {:observed @observed})))
+    result))
 
 (defn- window-shrink-control! []
   (let [result
@@ -392,6 +584,58 @@
                   {:actual minimized-case :failure failure}))))
     result))
 
+(defn- stateful-overlap-control! []
+  (let [result
+        (h/run-test!
+         {:test-cases 100
+          :seed 20260730
+          :name "jolt.bytes/stateful-forward-copy-control/v1"
+          :database ""
+          :verbosity :quiet
+          :report-multiple-failures? false}
+         (fn [_]
+           (let [backing (byte-array [0 1 2])]
+             (hs/run!
+              {:initial-state {:backing backing :model [0 1 2]}
+               :rules
+               [(hs/rule
+                 :copy-forward
+                 (fn [{:keys [backing model] :as state}]
+                   (bytes/copy-into!
+                    (bytes/window backing 0 2) backing 1)
+                   ;; Deliberately read each next source byte from the already
+                   ;; mutated model. This is memcpy-shaped forward overlap,
+                   ;; not the required snapshot/memmove semantics.
+                   (assoc
+                    state
+                    :model
+                    (reduce
+                     (fn [result index]
+                       (assoc result (inc index) (nth result index)))
+                     model
+                     (range 2)))))]
+               :invariants
+               [(hs/invariant
+                 :model-matches-runtime
+                 (fn [{:keys [backing model]}]
+                   (= model (unsigned-array backing))))]}))))]
+    (when (:passed? result)
+      (throw
+       (ex-info "Stateful overlap control unexpectedly passed" {})))
+    (when (:flaky? result)
+      (throw
+       (ex-info "Stateful overlap control was flaky"
+                {:result result})))
+    (let [failure (first (:failures result))
+          trace (-> failure :exception ex-data ::hs/trace)]
+      (when-not
+       (and (:reproduced? failure)
+            (= [:copy-forward] trace))
+        (throw
+         (ex-info "Stateful overlap control found a different trace"
+                  {:actual trace :failure failure}))))
+    result))
+
 (defn -main [& _]
   (try
     (let [window (window-property!)
@@ -400,8 +644,10 @@
           cursor-transition (cursor-transition-property!)
           cursor-composition (cursor-composition-property!)
           copy-overlap (copy-overlap-property!)
+          stateful-composition (stateful-composition-property!)
           window-control (window-shrink-control!)
-          cursor-control (cursor-shrink-control!)]
+          cursor-control (cursor-shrink-control!)
+          stateful-control (stateful-overlap-control!)]
       (println
        (pr-str
         {:status :verified
@@ -412,12 +658,18 @@
          :cursor-transition-cases (:valid-test-cases cursor-transition)
          :cursor-composition-cases (:valid-test-cases cursor-composition)
          :copy-overlap-cases (:valid-test-cases copy-overlap)
+         :stateful-composition-cases
+         (:valid-test-cases stateful-composition)
          :window-shrink-minimum
          (-> window-control :failures first :exception ex-data :case)
          :window-shrink-flaky? (:flaky? window-control)
          :cursor-shrink-minimum
          (-> cursor-control :failures first :exception ex-data :case)
-         :cursor-shrink-flaky? (:flaky? cursor-control)}))
+         :cursor-shrink-flaky? (:flaky? cursor-control)
+         :stateful-overlap-control-trace
+         (-> stateful-control :failures first :exception ex-data ::hs/trace)
+         :stateful-overlap-control-flaky?
+         (:flaky? stateful-control)}))
       (flush)
       (System/exit 0))
     (catch Throwable error

@@ -181,6 +181,30 @@ snapshot/memmove semantics. Hegel adds 500 larger overlapping cases. Core's
 `System/arraycopy` implementation and mutable aliases remain runtime trust
 boundaries.
 
+## Stateful composition
+
+A separate 300-case Hegel state machine starts from a fresh mutable backing,
+Window, Cursor, and immutable octet model for every case. Its stable rules
+interleave:
+
+- overlap-safe copies anywhere in the backing array;
+- accepted Cursor reads from the current Window;
+- deliberately oversized reads which must leave the exact Cursor unchanged;
+  and
+- nested slicing followed by a freshly positioned Cursor.
+
+After every applied rule, the invariant compares the complete mutable backing
+with a snapshot-copy model, the aliased Window with the corresponding model
+subvector, and Cursor position/remaining state with the current Window. The
+pinned run also requires observed copy-then-read and copy-then-slice traces, so
+the lane cannot pass by exercising each operation only in isolation.
+
+Its semantic control substitutes a forward byte-at-a-time overlap model for
+snapshot semantics. Hegel reproducibly shrinks that failure to the single rule
+trace `[:copy-forward]` with `:flaky? false`. This is runtime composition
+evidence, not a new theorem: it joins the existing Cursor transition proof and
+copy geometry models at their mutable-alias trust boundary.
+
 ## Trust boundary and rejected claims
 
 The Ansatz kernel checks the imported environment, local definitions, and

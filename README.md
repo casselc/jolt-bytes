@@ -89,9 +89,11 @@ Both canonical base-test commands verify the vendored artifact digests before
 running 132,671 assertions over all 969 valid bounded parents, 20,349 valid
 Window slices, 2,601 Cursor reads, and 4,845 accepted two-read compositions.
 That count includes all 825 bounded overlapping whole-Window copies through
-capacity eight. Hegel then runs six properties for 500 cases each over larger
-runtime values and reproduces both deliberate buggy controls at their pinned
-shrink minima.
+capacity eight. Hegel then runs six scalar properties for 500 cases each plus a
+300-case state machine that interleaves slicing, successful and failed reads,
+and overlapping copies. It reproduces the two value-shrink controls at their
+pinned minima and a one-step stateful trace for a deliberately wrong
+forward-overlap model.
 
 The claims, trust boundary, runtime-only evidence, and reproduction pins are
 recorded in [docs/PROOFS-AND-ORACLES.md](docs/PROOFS-AND-ORACLES.md).
