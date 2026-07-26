@@ -40,5 +40,7 @@
   core-prereq-jvm "clojure -Srepro -M:jvm-core-prereq"
   setup-hegel "bin/jnc -A:hegel -m hegel.install"
   test-hegel "bin/jnc -M:hegel"
+  verify-ansatz "bin/verify-ansatz"
+  verify-oracle-sync "bin/verify-oracle-sync"
   bench-jolt "bin/jnc -M:bench jolt"
   bench-jvm "clojure -Srepro -M:bench jvm"}}

@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+
+root="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
+
+for oracle in ansatz-window-oracle ansatz-cursor-oracle; do
+    (
+        cd "$root/spikes/$oracle"
+        clojure -Srepro -J-Xmx4g -M:verify
+    )
+done
+
+exec "$root/bin/verify-oracle-sync"

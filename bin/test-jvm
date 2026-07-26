@@ -2,7 +2,7 @@
 set -eu
 
 root="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
-"$root/bin/verify-oracle-digests"
+"$root/bin/verify-oracle-sync"
 
 export JOLT_BYTES_ROOT="$root"
 cd "$root"

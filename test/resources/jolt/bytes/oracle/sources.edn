@@ -2,7 +2,10 @@
  :source
  {:repository "https://github.com/casselc/jolt.git"
   :branch "spike/ansatz-cursor-oracle"
-  :commit "e970912ef70895169ef146ccfc857ac16d8f29d3"}
+  :commit "e970912ef70895169ef146ccfc857ac16d8f29d3"
+  :canonical-generators
+  ["spikes/ansatz-window-oracle/src/jolt/spike/ansatz_window_oracle.clj"
+   "spikes/ansatz-cursor-oracle/src/jolt/spike/ansatz_cursor_oracle.clj"]}
  :ansatz
  {:version "0.2.75"
   :source-commit "d58b619b18f66c5cc05f684043e3d8978c568d81"

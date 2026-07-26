@@ -35,7 +35,7 @@ export JOLT_AOT_CACHE="${JOLT_AOT_CACHE:-0}"
 export CHEZ="${CHEZ:-scheme}"
 
 if [ "$#" -gt 0 ] && [ "$1" = "-M:test" ]; then
-    "$JOLT_BYTES_ROOT/bin/verify-oracle-digests"
+    "$JOLT_BYTES_ROOT/bin/verify-oracle-sync"
 fi
 
 exec "$JOLTC" "$@"

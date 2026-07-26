@@ -1,0 +1,52 @@
+{:schema :jolt.byte-window/proof-closure-v1
+ :roots ["jolt-window-child-offset" "jolt-window-child-length" "jolt-window-slice-end-preserved" "jolt-window-slice-contained"]
+ :count 47
+ :constants [
+  {:name "Add", :safety :safe, :tag :induct}
+  {:name "Add.add", :safety :safe, :tag :def}
+  {:name "Add.mk", :safety :safe, :tag :ctor}
+  {:name "Eq", :safety :safe, :tag :induct}
+  {:name "Eq.ndrec", :safety :safe, :tag :def}
+  {:name "Eq.rec", :safety :safe, :tag :recursor}
+  {:name "Eq.refl", :safety :safe, :tag :ctor}
+  {:name "Eq.symm", :safety :safe, :tag :thm}
+  {:name "Eq.trans", :safety :safe, :tag :thm}
+  {:name "HAdd", :safety :safe, :tag :induct}
+  {:name "HAdd.hAdd", :safety :safe, :tag :def}
+  {:name "HAdd.mk", :safety :safe, :tag :ctor}
+  {:name "Nat", :safety :safe, :tag :induct}
+  {:name "Nat.add", :safety :safe, :tag :def}
+  {:name "Nat.add.match_1", :safety :safe, :tag :def}
+  {:name "Nat.add_assoc", :safety :safe, :tag :thm}
+  {:name "Nat.below", :safety :safe, :tag :def}
+  {:name "Nat.brecOn", :safety :safe, :tag :def}
+  {:name "Nat.brecOn.go", :safety :safe, :tag :def}
+  {:name "Nat.casesOn", :safety :safe, :tag :def}
+  {:name "Nat.mul.match_1", :safety :safe, :tag :def}
+  {:name "Nat.pow.match_1", :safety :safe, :tag :def}
+  {:name "Nat.pred", :safety :safe, :tag :def}
+  {:name "Nat.rec", :safety :safe, :tag :recursor}
+  {:name "Nat.sub", :safety :safe, :tag :def}
+  {:name "Nat.succ", :safety :safe, :tag :ctor}
+  {:name "Nat.zero", :safety :safe, :tag :ctor}
+  {:name "OfNat", :safety :safe, :tag :induct}
+  {:name "OfNat.mk", :safety :safe, :tag :ctor}
+  {:name "OfNat.ofNat", :safety :safe, :tag :def}
+  {:name "PProd", :safety :safe, :tag :induct}
+  {:name "PProd.mk", :safety :safe, :tag :ctor}
+  {:name "PUnit", :safety :safe, :tag :induct}
+  {:name "PUnit.unit", :safety :safe, :tag :ctor}
+  {:name "Unit", :safety :safe, :tag :def}
+  {:name "Unit.unit", :safety :safe, :tag :def}
+  {:name "_private.Init.Data.Nat.Basic.0.Nat.add_assoc.match_1_1", :safety :safe, :tag :def}
+  {:name "congrArg", :safety :safe, :tag :thm}
+  {:name "instAddNat", :safety :safe, :tag :def}
+  {:name "instHAdd", :safety :safe, :tag :def}
+  {:name "instOfNatNat", :safety :safe, :tag :def}
+  {:name "jolt-window-child-length", :safety :safe, :tag :def}
+  {:name "jolt-window-child-offset", :safety :safe, :tag :def}
+  {:name "jolt-window-slice-contained", :safety :safe, :tag :thm}
+  {:name "jolt-window-slice-end-preserved", :safety :safe, :tag :thm}
+  {:name "outParam", :safety :safe, :tag :def}
+  {:name "rfl", :safety :safe, :tag :def}
+ ]}

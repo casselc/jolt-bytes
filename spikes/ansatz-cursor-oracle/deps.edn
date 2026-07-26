@@ -1,0 +1,11 @@
+{:paths ["src" "portable-src" "resources"]
+ :deps
+ {org.clojure/clojure
+  {:mvn/version "1.12.2"}
+  org.replikativ/ansatz
+  {:mvn/version "0.2.75"}}
+ :aliases
+ {:generate
+  {:main-opts ["-m" "jolt.spike.ansatz-cursor-oracle" "generate"]}
+  :verify
+  {:main-opts ["-m" "jolt.spike.ansatz-cursor-oracle" "verify"]}}}

@@ -6,10 +6,14 @@ the runtime gates add, and what remains outside either claim.
 
 ## Pinned sources
 
-The vendored proof artifacts came from `casselc/jolt` branch
+The original proof artifacts came from `casselc/jolt` branch
 `spike/ansatz-cursor-oracle`, commit
-`e970912ef70895169ef146ccfc857ac16d8f29d3`. The implementation was developed
-and revalidated against
+`e970912ef70895169ef146ccfc857ac16d8f29d3`. Their complete generator sources,
+proof closures, bounded decision tables, portable reference, and immutable
+provenance now live in this repository under
+`spikes/ansatz-window-oracle` and `spikes/ansatz-cursor-oracle`; the old Jolt
+worktree is provenance, not a build input. The implementation was developed and
+revalidated against
 `/home/chuck/ai-src/worktrees/jolt-upstream-6-8`, branch
 `codex/upstream-improvements-6-8`, at proposal-Jolt commit
 `6278c5aea0a831405dd69480fb68b8ca1c997c37`. The reviewed runtime surface is
@@ -27,9 +31,13 @@ Both oracles use:
 - a strict replay of all 2,997 environment declarations with zero errors,
   including explicit checking of all four Quot declarations.
 
-`test/resources/jolt/bytes/oracle/sources.edn` pins every vendored path, byte
-count, source path, and digest. `bin/verify-oracle-digests` checks the files
-before runtime execution.
+`test/resources/jolt/bytes/oracle/sources.edn` pins the original source commit,
+every canonical generator path, byte count, and digest.
+`bin/verify-oracle-sync` requires the generator outputs and runtime fixtures to
+be byte-identical, then `bin/verify-oracle-digests` checks the committed
+evidence before runtime execution. `bin/verify-ansatz` performs a fresh strict
+kernel replay and differential verification for both oracles before running
+those synchronization gates.
 
 ## Window claims
 
@@ -238,6 +246,8 @@ clojure -Srepro -M:jvm-core-prereq
 bin/jnc -M:core-prereq
 bin/jnc -M:hegel
 bin/verify-copy-models
+bin/verify-oracle-sync
+bin/verify-ansatz
 ```
 
 The Hegel alias pins `jolt-hegel` commit

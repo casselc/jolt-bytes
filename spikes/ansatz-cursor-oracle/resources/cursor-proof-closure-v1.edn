@@ -1,0 +1,61 @@
+{:schema :jolt.byte-cursor/proof-closure-v1
+ :roots ["jolt-cursor-next" "jolt-cursor-remaining" "jolt-cursor-can-read" "jolt-cursor-commit" "jolt-cursor-advance-composes" "jolt-cursor-advance-contained" "jolt-cursor-commit-success" "jolt-cursor-commit-failure" "jolt-cursor-advance-zero"]
+ :count 56
+ :constants [
+  {:name "Add", :safety :safe, :tag :induct}
+  {:name "Add.add", :safety :safe, :tag :def}
+  {:name "Add.mk", :safety :safe, :tag :ctor}
+  {:name "Bool", :safety :safe, :tag :induct}
+  {:name "Bool.false", :safety :safe, :tag :ctor}
+  {:name "Bool.rec", :safety :safe, :tag :recursor}
+  {:name "Bool.true", :safety :safe, :tag :ctor}
+  {:name "Eq", :safety :safe, :tag :induct}
+  {:name "Eq.rec", :safety :safe, :tag :recursor}
+  {:name "Eq.refl", :safety :safe, :tag :ctor}
+  {:name "HAdd", :safety :safe, :tag :induct}
+  {:name "HAdd.hAdd", :safety :safe, :tag :def}
+  {:name "HAdd.mk", :safety :safe, :tag :ctor}
+  {:name "Nat", :safety :safe, :tag :induct}
+  {:name "Nat.add", :safety :safe, :tag :def}
+  {:name "Nat.add.match_1", :safety :safe, :tag :def}
+  {:name "Nat.add_assoc", :safety :safe, :tag :thm}
+  {:name "Nat.add_zero", :safety :safe, :tag :thm}
+  {:name "Nat.below", :safety :safe, :tag :def}
+  {:name "Nat.ble", :safety :safe, :tag :def}
+  {:name "Nat.ble.match_1", :safety :safe, :tag :def}
+  {:name "Nat.brecOn", :safety :safe, :tag :def}
+  {:name "Nat.brecOn.go", :safety :safe, :tag :def}
+  {:name "Nat.casesOn", :safety :safe, :tag :def}
+  {:name "Nat.mul.match_1", :safety :safe, :tag :def}
+  {:name "Nat.pow.match_1", :safety :safe, :tag :def}
+  {:name "Nat.pred", :safety :safe, :tag :def}
+  {:name "Nat.rec", :safety :safe, :tag :recursor}
+  {:name "Nat.sub", :safety :safe, :tag :def}
+  {:name "Nat.succ", :safety :safe, :tag :ctor}
+  {:name "Nat.zero", :safety :safe, :tag :ctor}
+  {:name "OfNat", :safety :safe, :tag :induct}
+  {:name "OfNat.mk", :safety :safe, :tag :ctor}
+  {:name "OfNat.ofNat", :safety :safe, :tag :def}
+  {:name "PProd", :safety :safe, :tag :induct}
+  {:name "PProd.mk", :safety :safe, :tag :ctor}
+  {:name "PUnit", :safety :safe, :tag :induct}
+  {:name "PUnit.unit", :safety :safe, :tag :ctor}
+  {:name "Unit", :safety :safe, :tag :def}
+  {:name "Unit.unit", :safety :safe, :tag :def}
+  {:name "_private.Init.Data.Nat.Basic.0.Nat.add_assoc.match_1_1", :safety :safe, :tag :def}
+  {:name "congrArg", :safety :safe, :tag :thm}
+  {:name "instAddNat", :safety :safe, :tag :def}
+  {:name "instHAdd", :safety :safe, :tag :def}
+  {:name "instOfNatNat", :safety :safe, :tag :def}
+  {:name "jolt-cursor-advance-composes", :safety :safe, :tag :thm}
+  {:name "jolt-cursor-advance-contained", :safety :safe, :tag :thm}
+  {:name "jolt-cursor-advance-zero", :safety :safe, :tag :thm}
+  {:name "jolt-cursor-can-read", :safety :safe, :tag :def}
+  {:name "jolt-cursor-commit", :safety :safe, :tag :def}
+  {:name "jolt-cursor-commit-failure", :safety :safe, :tag :thm}
+  {:name "jolt-cursor-commit-success", :safety :safe, :tag :thm}
+  {:name "jolt-cursor-next", :safety :safe, :tag :def}
+  {:name "jolt-cursor-remaining", :safety :safe, :tag :def}
+  {:name "outParam", :safety :safe, :tag :def}
+  {:name "rfl", :safety :safe, :tag :def}
+ ]}

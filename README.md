@@ -99,3 +99,11 @@ The claims, trust boundary, runtime-only evidence, and reproduction pins are
 recorded in [docs/PROOFS-AND-ORACLES.md](docs/PROOFS-AND-ORACLES.md).
 Non-gating performance evidence is recorded in
 [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
+
+The complete JVM-only Ansatz programs that generated the Window and Cursor
+evidence now live canonically in
+[`spikes/ansatz-window-oracle`](spikes/ansatz-window-oracle) and
+[`spikes/ansatz-cursor-oracle`](spikes/ansatz-cursor-oracle). They are
+development tools, not runtime dependencies. `bin/verify-ansatz` replays both
+proof environments and then requires their generated artifacts to be
+byte-identical to the fixtures exercised by the JVM and Jolt suites.

@@ -1,0 +1,37 @@
+#!/bin/sh
+set -eu
+
+root="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
+
+compare() {
+    generated="$root/$1"
+    runtime="$root/$2"
+
+    if ! cmp -s "$generated" "$runtime"; then
+        echo "verify-oracle-sync: runtime artifact differs from generator output" >&2
+        echo "  generated: $1" >&2
+        echo "  runtime:   $2" >&2
+        exit 1
+    fi
+}
+
+compare \
+    spikes/ansatz-window-oracle/resources/byte-window-slices-v1.edn \
+    test/resources/jolt/bytes/oracle/window/byte-window-slices-v1.edn
+compare \
+    spikes/ansatz-window-oracle/resources/proof-closure-v1.edn \
+    test/resources/jolt/bytes/oracle/window/proof-closure-v1.edn
+compare \
+    spikes/ansatz-window-oracle/provenance.edn \
+    test/resources/jolt/bytes/oracle/window/provenance.edn
+compare \
+    spikes/ansatz-cursor-oracle/resources/byte-cursor-reads-v1.edn \
+    test/resources/jolt/bytes/oracle/cursor/byte-cursor-reads-v1.edn
+compare \
+    spikes/ansatz-cursor-oracle/resources/cursor-proof-closure-v1.edn \
+    test/resources/jolt/bytes/oracle/cursor/cursor-proof-closure-v1.edn
+compare \
+    spikes/ansatz-cursor-oracle/provenance.edn \
+    test/resources/jolt/bytes/oracle/cursor/provenance.edn
+
+exec "$root/bin/verify-oracle-digests"
