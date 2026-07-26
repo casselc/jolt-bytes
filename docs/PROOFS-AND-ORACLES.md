@@ -13,7 +13,7 @@ and revalidated against
 `/home/chuck/ai-src/worktrees/jolt-upstream-6-8`, branch
 `codex/upstream-improvements-6-8`, at proposal-Jolt commit
 `6278c5aea0a831405dd69480fb68b8ca1c997c37`. The reviewed runtime surface is
-package commit `4ffc56bcc3ea02330fd07b6e915e1ecef2a11970`.
+package commit `b63603b46e568fa5b0654d25cd92ba675b477433`.
 
 Both oracles use:
 

@@ -9,7 +9,10 @@ and bare-`deftype` parity gate pass against the local proposal-Jolt fork at
 historical failure are recorded in
 [docs/CORE-PREREQUISITES.md](docs/CORE-PREREQUISITES.md). This remains an
 incubating checkpoint rather than a stable release because Cursor is
-provisional and consumer-level performance evidence is still pending.
+provisional. The first consumer-level evidence now comes from the external
+`jolt-bencode`/nREPL incubation branches: transactional framing works and a
+Cursor traverses concatenated frames without rebuilding its Window, but the
+allocation cost remains material enough that this API should not be frozen.
 
 The production API currently contains:
 

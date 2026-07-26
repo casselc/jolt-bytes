@@ -43,8 +43,15 @@ The explicit-offset reference shows why Cursor remains provisional: in this
 microbenchmark its one-byte result-map plus two-descriptor allocation is about
 6 times slower than explicit offset arithmetic on the JVM and about 950 times
 slower on Jolt. That is a real design signal, but not yet a parser-level
-throughput result; a consumer benchmark should decide whether the transactional
-value API earns its allocation cost.
+throughput result.
+
+The external `jolt-bencode` branch now adds the first consumer benchmark. On
+the same date and Chez 10.4.1 toolchain, its 98-byte nREPL-shaped frame measured
+about 1,009 Jolt decodes/second from a fresh Window and 1,054 decodes/second
+while advancing one Cursor through concatenated frames. That confirms the
+shared-Window integration works and avoids a conspicuous concatenation
+regression; it does not isolate allocation or show that Cursor beats a
+well-written explicit-offset parser.
 
 The benchmark caught one concrete JVM defect before the sample above. Without
 the byte-array type hint on the private element accessor, Window `nth` measured
@@ -54,6 +61,7 @@ semantics unchanged. The retained benchmark protects that implementation seam
 from becoming invisible, but results should be compared on the same host and
 toolchain rather than against the numbers in this note.
 
-Potential follow-up work should measure allocation and parser-level throughput.
-That evidence may still change the provisional Cursor surface; it should not
-change the stable Window contract.
+Potential follow-up work should measure allocation directly and compare the
+same parser with an explicit-offset implementation. That evidence may still
+change the provisional Cursor surface; it should not change the stable Window
+contract.
