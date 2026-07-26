@@ -213,8 +213,15 @@
            {:operation operation
             :value value})))
 
-(defn- cursor-window [^Cursor value]
-  (.-view value))
+(defn cursor-window
+  "Return the immutable Window traversed by a Cursor.
+
+  This exposes the validated view, not its backing array. Consumers that scan
+  several bytes can therefore keep a local numeric index and construct one
+  committed Cursor at the end instead of allocating a read result per byte."
+  [value]
+  (require-cursor! "jolt.bytes/cursor-window" value)
+  (.-view ^Cursor value))
 
 (defn cursor-position
   "Return a Cursor's immutable position."

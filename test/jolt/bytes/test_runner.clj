@@ -70,7 +70,8 @@
         (range start (+ start length))))
 
 (defn- verify-production-surface! []
-  (check= '#{window slice cursor cursor-position remaining read-window}
+  (check= '#{window slice cursor cursor-window cursor-position remaining
+             read-window}
           (set (keys (ns-publics 'jolt.bytes)))
           "the public namespace must contain only the selected production API")
 
@@ -200,6 +201,8 @@
              (bytes/remaining original)
              (bytes/remaining (:cursor success))]
             "Cursor position and remaining must be derived from its Window")
+    (check! (identical? view (bytes/cursor-window original))
+            "Cursor must expose its exact validated Window")
     (check! (not (= original same-state))
             "Cursor equality must not vary structurally by runtime")
     (check= 2 (count {original :first same-state :second})
@@ -242,6 +245,7 @@
            [:invalid-cursor-position #(bytes/cursor
                                        (bytes/window (byte-array 1)) 2)]
            [:invalid-cursor #(bytes/cursor-position :not-a-cursor)]
+           [:invalid-cursor #(bytes/cursor-window :not-a-cursor)]
            [:invalid-cursor #(bytes/remaining :not-a-cursor)]
            [:invalid-cursor #(bytes/read-window :not-a-cursor 0)]
            [:invalid-integer #(bytes/read-window

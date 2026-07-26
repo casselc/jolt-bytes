@@ -21,6 +21,7 @@ The production API currently contains:
 
 (cursor window)
 (cursor window position)
+(cursor-window cursor)
 (cursor-position cursor)
 (remaining cursor)
 (read-window cursor size)
@@ -33,9 +34,10 @@ byte content. It implements exactly `Seqable`, `Counted`, `Indexed`, `IReduce`,
 and `IReduceInit`; it is not `Sequential` or a persistent collection.
 
 `Cursor` is provisional, has no collection protocols, and does not promise
-value equality. A successful `read-window` returns the exact child Window and a
-new Cursor. Insufficient input returns no partial Window and the exact original
-Cursor:
+value equality. `cursor-window` returns its exact validated Window without
+exposing that Window's backing array. A successful `read-window` returns the
+exact child Window and a new Cursor. Insufficient input returns no partial
+Window and the exact original Cursor:
 
 ```clojure
 {:status :ok

@@ -106,7 +106,7 @@ The JVM and proposal-Jolt suites therefore additionally check:
 - mutable backing alias observation;
 - exact Window interface declarations and absence of collection semantics from
   Cursor;
-- the exact six-Var public namespace surface, with generated raw constructors
+- the exact seven-Var public namespace surface, with generated raw constructors
   and Jolt's callable type tokens private;
 - identity rather than content equality for Window;
 - invalid cursor positions and read sizes;
