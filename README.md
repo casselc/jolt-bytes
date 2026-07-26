@@ -86,7 +86,7 @@ clojure -Srepro -M:bench jvm
 ```
 
 Both canonical base-test commands verify the vendored artifact digests before
-running 132,671 assertions over all 969 valid bounded parents, 20,349 valid
+running 132,672 assertions over all 969 valid bounded parents, 20,349 valid
 Window slices, 2,601 Cursor reads, and 4,845 accepted two-read compositions.
 That count includes all 825 bounded overlapping whole-Window copies through
 capacity eight. Hegel then runs six scalar properties for 500 cases each plus a

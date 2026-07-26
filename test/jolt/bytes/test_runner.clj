@@ -550,6 +550,21 @@
      "e970912ef70895169ef146ccfc857ac16d8f29d3"
      (get-in manifest [:source :commit])
      "oracle source worktree pin changed")
+    (check=
+     #{{:path
+        "spikes/ansatz-window-oracle/src/jolt/spike/ansatz_window_oracle.clj"
+        :sha256
+        "f2804e5b0faa32fc48cbe594b70bb2ada96345d4f5844d3ba7d9c62c2173300d"}
+       {:path
+        "spikes/ansatz-cursor-oracle/src/jolt/spike/ansatz_cursor_oracle.clj"
+        :sha256
+        "f7b44ac40a75d706d4377d85724c75f13ecfd23cf2bdd72a9644246d25e5f9c0"}
+       {:path
+        "spikes/ansatz-cursor-oracle/portable-src/jolt/bytes/cursor_oracle.cljc"
+        :sha256
+        "00871ddf089b906ba5533c4dee308a042a345996f82ce485483e8deb1693e909"}}
+     (set (get-in manifest [:source :canonical-generators]))
+     "canonical Ansatz source digest set changed")
     (check= 6 (count (:files manifest))
             "oracle source manifest must cover every vendored artifact")
     (check=

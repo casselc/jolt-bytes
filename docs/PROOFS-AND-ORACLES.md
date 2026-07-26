@@ -32,7 +32,8 @@ Both oracles use:
   including explicit checking of all four Quot declarations.
 
 `test/resources/jolt/bytes/oracle/sources.edn` pins the original source commit,
-every canonical generator path, byte count, and digest.
+every canonical generator and portable-reference path and digest, plus every
+generated artifact byte count and digest.
 `bin/verify-oracle-sync` requires the generator outputs and runtime fixtures to
 be byte-identical, then `bin/verify-oracle-digests` checks the committed
 evidence before runtime execution. `bin/verify-ansatz` performs a fresh strict
@@ -122,7 +123,7 @@ The JVM and proposal-Jolt suites therefore additionally check:
 - overflow-safe rejection of a `Long/MAX_VALUE` request before position
   addition.
 
-On the pinned proposal fork both complete suites report 132,671 assertions.
+On the pinned proposal fork both complete suites report 132,672 assertions.
 The JVM Clojure 1.12.2 lane reports the same count and result.
 
 The separate bare-deftype prerequisite gate also passes 15/15 controls on both
@@ -153,7 +154,7 @@ bypass, or fabricated record collection shape. Chiasmus verification on
   access, and record-only collection behavior all reachable.
 
 This is a bounded abstraction, not a proof of the Scheme implementation. The
-portable 15/15 differential gate and the 132,671-assertion JVM/Jolt suites are
+portable 15/15 differential gate and the 132,672-assertion JVM/Jolt suites are
 its executable semantic companions.
 
 ## Whole-Window copy
