@@ -4,8 +4,8 @@
 the JVM. It is intentionally smaller than `java.nio.ByteBuffer`.
 
 Status: the Window/Cursor implementation, exhaustive oracles, Hegel properties,
-and bare-`deftype` parity gate pass against the local proposal-Jolt fork at
-`6278c5aea0a831405dd69480fb68b8ca1c997c37`. The core prerequisite and its
+and bare-`deftype` parity gate pass against the rebased proposal-Jolt fork at
+`89fe46e8a826b60b69d264fab76c864881055830`. The core prerequisite and its
 historical failure are recorded in
 [docs/CORE-PREREQUISITES.md](docs/CORE-PREREQUISITES.md). This remains an
 incubating checkpoint rather than a stable release because Cursor is
@@ -68,10 +68,12 @@ unsupported trusted boundary and can bypass those checks.
 
 ## Local checks
 
-This branch targets proposal-Jolt commit
-`6278c5aea0a831405dd69480fb68b8ca1c997c37`. `bin/jnc` finds
-`/home/chuck/ai-src/worktrees/jolt-upstream-6-8` by default or accepts an
-explicit `JOLT_UPSTREAM`.
+This branch targets `casselc/jolt` branch
+`codex/upstream-rebase-2026-07-26`, commit
+`89fe46e8a826b60b69d264fab76c864881055830`. `bin/jnc` finds the corresponding
+local rebase worktree by default or accepts an explicit `JOLT_UPSTREAM`; it
+prefers the canonical `bin/jolt` launcher while retaining the legacy
+`bin/joltc` shim as a fallback.
 
 ```bash
 bin/jnc -M:test

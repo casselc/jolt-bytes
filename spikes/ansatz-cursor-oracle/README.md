@@ -31,7 +31,7 @@ The Jolt-only portable-reference gate has no Ansatz dependency:
 
 ```bash
 cd runtime-gate
-joltc -M:test
+jolt -M:test
 clojure -Srepro -M:jvm-test
 # With the proposal fork and jolt-net wrapper checkouts selected:
 JOLT_PWD="$PWD" JOLT_UPSTREAM=/path/to/jolt-fork \

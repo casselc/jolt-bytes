@@ -1,30 +1,39 @@
 #!/bin/sh
-# Run jolt-bytes against the proposal Jolt fork that supplies the generic
-# collection-interface dispatch required by Window.
+# Run jolt-bytes against the proposal Jolt fork that supplies the core
+# representation and bulk-copy prerequisites.
 set -eu
 
 if [ -n "${JOLT_UPSTREAM:-}" ]; then
-    if [ ! -x "$JOLT_UPSTREAM/bin/joltc" ]; then
-        echo "jnc: JOLT_UPSTREAM=$JOLT_UPSTREAM has no bin/joltc" >&2
+    if [ -x "$JOLT_UPSTREAM/bin/jolt" ]; then
+        JOLT_BIN="$JOLT_UPSTREAM/bin/jolt"
+    elif [ -x "$JOLT_UPSTREAM/bin/joltc" ]; then
+        JOLT_BIN="$JOLT_UPSTREAM/bin/joltc"
+    else
+        echo "jnc: JOLT_UPSTREAM=$JOLT_UPSTREAM has no bin/jolt (or legacy bin/joltc)" >&2
         exit 1
     fi
 else
     for candidate in \
+        /home/chuck/ai-src/worktrees/jolt-upstream-rebase-2026-07-26 \
         /home/chuck/ai-src/worktrees/jolt-upstream-6-8 \
         /home/chuck/ai-src/jolt-upstream \
         "$(dirname -- "$0")/../../jolt-upstream"
     do
-        if [ -x "$candidate/bin/joltc" ]; then
+        if [ -x "$candidate/bin/jolt" ]; then
             JOLT_UPSTREAM="$candidate"
+            JOLT_BIN="$candidate/bin/jolt"
+            break
+        elif [ -x "$candidate/bin/joltc" ]; then
+            JOLT_UPSTREAM="$candidate"
+            JOLT_BIN="$candidate/bin/joltc"
             break
         fi
     done
 fi
 
-JOLTC="${JOLT_UPSTREAM:-}/bin/joltc"
-if [ ! -x "$JOLTC" ]; then
+if [ ! -x "${JOLT_BIN:-}" ]; then
     echo "jnc: could not find the proposal Jolt fork." >&2
-    echo "jnc: set JOLT_UPSTREAM to a checkout containing bin/joltc." >&2
+    echo "jnc: set JOLT_UPSTREAM to a checkout containing bin/jolt." >&2
     exit 1
 fi
 
@@ -33,9 +42,10 @@ export JOLT_BYTES_ROOT
 export JOLT_PWD="${JOLT_PWD:-$JOLT_BYTES_ROOT}"
 export JOLT_AOT_CACHE="${JOLT_AOT_CACHE:-0}"
 export CHEZ="${CHEZ:-scheme}"
+export JOLT_CHEZ="${JOLT_CHEZ:-$CHEZ}"
 
 if [ "$#" -gt 0 ] && [ "$1" = "-M:test" ]; then
     "$JOLT_BYTES_ROOT/bin/verify-oracle-sync"
 fi
 
-exec "$JOLTC" "$@"
+exec "$JOLT_BIN" "$@"

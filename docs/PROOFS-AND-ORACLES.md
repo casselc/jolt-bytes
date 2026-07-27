@@ -12,12 +12,14 @@ The original proof artifacts came from `casselc/jolt` branch
 proof closures, bounded decision tables, portable reference, and immutable
 provenance now live in this repository under
 `spikes/ansatz-window-oracle` and `spikes/ansatz-cursor-oracle`; the old Jolt
-worktree is provenance, not a build input. The implementation was developed and
-revalidated against
-`/home/chuck/ai-src/worktrees/jolt-upstream-6-8`, branch
-`codex/upstream-improvements-6-8`, at proposal-Jolt commit
-`6278c5aea0a831405dd69480fb68b8ca1c997c37`. The reviewed runtime surface is
-package commit `b63603b46e568fa5b0654d25cd92ba675b477433`.
+worktree is provenance, not a build input. The implementation was developed
+against the original proposal stack and revalidated after its upstream v0.5.4
+rebase against
+`/home/chuck/ai-src/worktrees/jolt-upstream-rebase-2026-07-26`, branch
+`codex/upstream-rebase-2026-07-26`, at proposal-Jolt commit
+`89fe46e8a826b60b69d264fab76c864881055830`. The proof-source custody and
+runtime surface are present through package commit
+`a07ebf0f84c81f9f3a172aa1ac3887c0ef04b743`.
 
 Both oracles use:
 
@@ -134,10 +136,10 @@ previous core blocker; it does not stabilize the provisional Cursor API.
 
 ## Core representation-boundary evidence
 
-Core commit `ecc22d78e6d5612b0fdecef98f8e9bd174ec180f` distinguishes
+Core commit `770a2716de041da906b0647b191df8e4fc9346ef` distinguishes
 opaque bare `deftype` values from map-like `defrecord` values at public runtime
 and compiler-optimization seams. Commit
-`baa094baa7cd3add85a04d31c9425263cbf4f984` records a bounded Boolean
+`02ffad77e9e36e388640c78264d1ff7754333ede` records a bounded Boolean
 counterexample query and its controls under
 `test/chez/formal/deftype-record-boundary-*.smt2`.
 
