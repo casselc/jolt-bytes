@@ -101,6 +101,9 @@ The claims, trust boundary, runtime-only evidence, and reproduction pins are
 recorded in [docs/PROOFS-AND-ORACLES.md](docs/PROOFS-AND-ORACLES.md).
 Non-gating performance evidence is recorded in
 [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
+The hosted JVM, Linux, macOS, and native Windows evidence matrix and its
+remaining ARM64-Hegel boundary are recorded in
+[docs/PLATFORM-COVERAGE.md](docs/PLATFORM-COVERAGE.md).
 
 The complete JVM-only Ansatz programs that generated the Window and Cursor
 evidence now live canonically in
