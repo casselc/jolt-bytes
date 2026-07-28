@@ -34,10 +34,10 @@ their pinned minima without flakiness.
   they do not run Ansatz itself.
 - The Windows jobs establish native source-mode behavior, not packaged `jolt`
   binaries or AOT output.
-- The Windows ARM64 lane fails closed unless the hosted runner, Chez
-  `machine-type`, and Jolt target all identify ARM64. It then verifies the
-  downloaded libhegel artifact in-process and runs the complete property suite;
-  this closes the former `Get-FileHash` installer boundary.
+- The Windows ARM64 lane fails closed unless the hosted runner identifies
+  ARM64 and Chez reports `machine-type` `tarm64nt`. It then verifies the
+  downloaded libhegel artifact in-process and runs the complete property
+  suite; this closes the former `Get-FileHash` installer boundary.
 - These jobs establish the documented Window/Cursor and copy contracts. They do
   not establish exclusive ownership of mutable backing arrays or native
   operation leases.
