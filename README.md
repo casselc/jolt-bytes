@@ -5,7 +5,8 @@ the JVM. It is intentionally smaller than `java.nio.ByteBuffer`.
 
 Status: the Window/Cursor implementation, exhaustive oracles, Hegel properties,
 and bare-`deftype` parity gate pass against the rebased proposal-Jolt fork at
-`89fe46e8a826b60b69d264fab76c864881055830`. The core prerequisite and its
+`46e1f74fc14f29283586900ef4b98c45375c0500` (upstream v0.5.7 plus the
+proposal stack). The core prerequisite and its
 historical failure are recorded in
 [docs/CORE-PREREQUISITES.md](docs/CORE-PREREQUISITES.md). This remains an
 incubating checkpoint rather than a stable release because Cursor is
@@ -69,8 +70,8 @@ unsupported trusted boundary and can bypass those checks.
 ## Local checks
 
 This branch targets `casselc/jolt` branch
-`codex/upstream-rebase-2026-07-26`, commit
-`89fe46e8a826b60b69d264fab76c864881055830`. `bin/jnc` finds the corresponding
+`codex/upstream-rebase-v0.5.7`, commit
+`46e1f74fc14f29283586900ef4b98c45375c0500`. `bin/jnc` finds the corresponding
 local rebase worktree by default or accepts an explicit `JOLT_UPSTREAM`; it
 prefers the canonical `bin/jolt` launcher while retaining the legacy
 `bin/joltc` shim as a fallback.
@@ -101,8 +102,8 @@ The claims, trust boundary, runtime-only evidence, and reproduction pins are
 recorded in [docs/PROOFS-AND-ORACLES.md](docs/PROOFS-AND-ORACLES.md).
 Non-gating performance evidence is recorded in
 [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
-The hosted JVM, Linux, macOS, and native Windows evidence matrix and its
-remaining ARM64-Hegel boundary are recorded in
+The hosted JVM, Linux, macOS, and native Windows evidence matrix, including
+the complete Windows ARM64 Hegel gate, is recorded in
 [docs/PLATFORM-COVERAGE.md](docs/PLATFORM-COVERAGE.md).
 
 The complete JVM-only Ansatz programs that generated the Window and Cursor

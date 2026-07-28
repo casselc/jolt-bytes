@@ -2,12 +2,14 @@
 
 The bare-`deftype` prerequisite for `jolt.bytes` is satisfied by the rebased
 proposal-Jolt checkout
-`/home/chuck/ai-src/worktrees/jolt-upstream-rebase-2026-07-26`, branch
-`codex/upstream-rebase-2026-07-26`, at commit
-`89fe46e8a826b60b69d264fab76c864881055830`.
+`/home/chuck/ai-src/worktrees/jolt-upstream-rebase-v0.5.7`, branch
+`codex/upstream-rebase-v0.5.7`, at commit
+`46e1f74fc14f29283586900ef4b98c45375c0500`.
 
-On 2026-07-25, a fresh Jolt cache and the JVM Clojure 1.12.2 reference each
-passed all 15 portable controls:
+On 2026-07-27, hosted run
+[30329818656](https://github.com/casselc/jolt-bytes/actions/runs/30329818656)
+and a fresh local Jolt cache confirmed that the current fork and JVM Clojure
+1.12.2 reference each pass all 15 portable controls:
 
 ```text
 {:status :verified, :runtime :jolt, :controls 15, :failed []}
@@ -44,16 +46,16 @@ selected contract.
 
 ## Landed core boundary
 
-The prerequisite is retained after the upstream v0.5.4 rebase as three core
+The prerequisite is retained after the upstream v0.5.7 rebase as three core
 commits:
 
-- `770a2716de041da906b0647b191df8e4fc9346ef`
+- `98c64ef267a9b71fce10b8c4db85728999ef4589`
   (`fix(runtime): preserve deftype opacity`) makes public generic operations
   distinguish an opaque bare `deftype` from a map-like `defrecord`;
-- `02ffad77e9e36e388640c78264d1ff7754333ede`
+- `914b366894277820ce8f71dd92ae10961bfca754`
   (`docs(proofs): model deftype record boundary`) records corrected, buggy, and
   non-vacuity models for the boundary; and
-- `6c71b6551e0d846bc82d39c9515395af2cad98cb`
+- `eb4274a4a11f82f80426be76c8f56070589e7fdf`
   (`fix(build): honor selected Chez toolchain`) makes the supporting smoke
   scripts use the selected Chez executable.
 

@@ -13,11 +13,11 @@ proof closures, bounded decision tables, portable reference, and immutable
 provenance now live in this repository under
 `spikes/ansatz-window-oracle` and `spikes/ansatz-cursor-oracle`; the old Jolt
 worktree is provenance, not a build input. The implementation was developed
-against the original proposal stack and revalidated after its upstream v0.5.4
+against the original proposal stack and revalidated after its upstream v0.5.7
 rebase against
-`/home/chuck/ai-src/worktrees/jolt-upstream-rebase-2026-07-26`, branch
-`codex/upstream-rebase-2026-07-26`, at proposal-Jolt commit
-`89fe46e8a826b60b69d264fab76c864881055830`. The proof-source custody and
+`/home/chuck/ai-src/worktrees/jolt-upstream-rebase-v0.5.7`, branch
+`codex/upstream-rebase-v0.5.7`, at proposal-Jolt commit
+`46e1f74fc14f29283586900ef4b98c45375c0500`. The proof-source custody and
 runtime surface are present through package commit
 `a07ebf0f84c81f9f3a172aa1ac3887c0ef04b743`.
 
@@ -136,10 +136,10 @@ previous core blocker; it does not stabilize the provisional Cursor API.
 
 ## Core representation-boundary evidence
 
-Core commit `770a2716de041da906b0647b191df8e4fc9346ef` distinguishes
+Core commit `98c64ef267a9b71fce10b8c4db85728999ef4589` distinguishes
 opaque bare `deftype` values from map-like `defrecord` values at public runtime
 and compiler-optimization seams. Commit
-`02ffad77e9e36e388640c78264d1ff7754333ede` records a bounded Boolean
+`914b366894277820ce8f71dd92ae10961bfca754` records a bounded Boolean
 counterexample query and its controls under
 `test/chez/formal/deftype-record-boundary-*.smt2`.
 
@@ -253,8 +253,8 @@ bin/verify-oracle-sync
 bin/verify-ansatz
 ```
 
-The Hegel alias pins `jolt-hegel` commit
-`e03127174bcaea4ffa1c0cef11bde0efa009e9dc`.
+The Hegel alias pins the public `chucklehead-dev/jolt-hegel` repository at
+`c406e6a85e9902dd89a42a3abce3d6161e5cd406`.
 
 ## Proposal-Jolt compatibility finding
 

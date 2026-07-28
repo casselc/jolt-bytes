@@ -1,12 +1,12 @@
 # Platform coverage
 
-The first hosted cross-platform evidence run is
-[GitHub Actions run 30275971145](https://github.com/casselc/jolt-bytes/actions/runs/30275971145)
-at `ba60e5188c466826fb051013c5c42a4aa2b487e1`. All seven jobs completed
+The current hosted cross-platform evidence is
+[GitHub Actions run 30329818656](https://github.com/casselc/jolt-bytes/actions/runs/30329818656)
+at `050faa337494aad5919505adbc705e246b51479e`. All seven jobs completed
 successfully on 2026-07-27.
 
 Every Jolt lane uses the proposal core fork at
-`89fe46e8a826b60b69d264fab76c864881055830` and official Chez Scheme 10.4.1.
+`46e1f74fc14f29283586900ef4b98c45375c0500` and official Chez Scheme 10.4.1.
 Source-mode Windows execution disables Jolt's AOT cache and invokes native Chez
 directly through `host\chez\cli.ss`.
 
@@ -18,7 +18,7 @@ directly through `host\chez\cli.ss`.
 | Jolt, macOS arm64 | Same complete runtime suite | Same complete Hegel suite |
 | Jolt, macOS x86-64 | Same complete runtime suite | Same complete Hegel suite using libhegel 0.30.1 built from its pinned source because no release asset exists for this target |
 | Jolt, Windows x86-64 | Same complete runtime suite in native source mode | Same complete Hegel suite |
-| Jolt, Windows ARM64 | 15 core-prerequisite assertions and all 132,672 exhaustive assertions in native `tarm64nt` source mode | The exhaustive suite exercises the same checked-in Window/Cursor oracle fixtures; native Hegel is not yet claimed |
+| Jolt, Windows ARM64 | 15 core-prerequisite assertions and all 132,672 exhaustive assertions in native `tarm64nt` source mode | Same complete Hegel suite, including native download and in-process checksum verification of libhegel 0.30.1 |
 
 The exhaustive count decomposes into 969 valid parents, 20,349 Window slices,
 2,601 Cursor reads, 4,845 accepted two-read compositions, and 825 overlapping
@@ -34,9 +34,10 @@ their pinned minima without flakiness.
   they do not run Ansatz itself.
 - The Windows jobs establish native source-mode behavior, not packaged `jolt`
   binaries or AOT output.
-- Windows ARM64 Hegel remains withheld until jolt-hegel can verify downloaded
-  artifacts without depending on the unavailable `Get-FileHash` cmdlet. The
-  runtime suite is independent of that installer and therefore remains gating.
+- The Windows ARM64 lane fails closed unless the hosted runner, Chez
+  `machine-type`, and Jolt target all identify ARM64. It then verifies the
+  downloaded libhegel artifact in-process and runs the complete property suite;
+  this closes the former `Get-FileHash` installer boundary.
 - These jobs establish the documented Window/Cursor and copy contracts. They do
   not establish exclusive ownership of mutable backing arrays or native
   operation leases.
