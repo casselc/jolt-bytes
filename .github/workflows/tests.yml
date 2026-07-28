@@ -7,7 +7,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  JOLT_CORE_SHA: 89fe46e8a826b60b69d264fab76c864881055830
+  JOLT_CORE_SHA: 46e1f74fc14f29283586900ef4b98c45375c0500
 
 jobs:
   proofs-and-jvm:
@@ -321,13 +321,24 @@ jobs:
             -TimeoutSeconds 900
 
   windows-arm64-runtime:
-    name: Jolt runtime (Windows aarch64; source mode)
+    name: Jolt runtime and Hegel (Windows aarch64; source mode)
     runs-on: windows-11-vs2026-arm
-    timeout-minutes: 35
+    timeout-minutes: 60
     env:
       JOLT_AOT_CACHE: "0"
+      JOLT_CACHE_DIR: ${{ github.workspace }}/.jolt/native-cache
     steps:
       - uses: actions/checkout@v4
+
+      - name: Assert the runner is ARM64
+        shell: pwsh
+        run: |
+          Write-Host "runner.arch      = ${{ runner.arch }}"
+          Write-Host "PROCESSOR_ARCH   = $env:PROCESSOR_ARCHITECTURE"
+          Write-Host "OS architecture  = $((Get-CimInstance Win32_OperatingSystem).OSArchitecture)"
+          if ('${{ runner.arch }}' -ne 'ARM64') {
+            throw "expected an ARM64 runner, got '${{ runner.arch }}'"
+          }
 
       - name: Restore native ARM64 Chez Scheme
         id: cache-chez-arm64
@@ -375,6 +386,16 @@ jobs:
           if (-not $version.Contains('10.4.1')) {
             throw "expected Chez Scheme 10.4.1, got: $version"
           }
+          $probe = Join-Path $env:RUNNER_TEMP 'machine-type.ss'
+          Set-Content -Path $probe -Value '(display (machine-type))(newline)'
+          $machine = (& $scheme --script $probe | Out-String).Trim()
+          if ($LASTEXITCODE -ne 0) {
+            throw "scheme.exe --script exited $LASTEXITCODE"
+          }
+          Write-Host "chez machine-type: $machine"
+          if ($machine -ne 'tarm64nt') {
+            throw "expected Chez machine-type tarm64nt, got '$machine'"
+          }
 
       - name: Save native ARM64 Chez Scheme
         if: steps.cache-chez-arm64.outputs.cache-hit != 'true'
@@ -401,4 +422,15 @@ jobs:
             -RuntimePath "$env:GITHUB_WORKSPACE\jolt" `
             -ChezExe "$env:GITHUB_WORKSPACE\chez-arm64\tarm64nt\bin\tarm64nt\scheme.exe" `
             -TestAlias '-M:test' `
+            -TimeoutSeconds 1200
+
+      - name: Install libhegel and run properties
+        shell: pwsh
+        run: |
+          & "$env:GITHUB_WORKSPACE\tools\test-windows-source.ps1" `
+            -ProjectPath "$env:GITHUB_WORKSPACE" `
+            -RuntimePath "$env:GITHUB_WORKSPACE\jolt" `
+            -ChezExe "$env:GITHUB_WORKSPACE\chez-arm64\tarm64nt\bin\tarm64nt\scheme.exe" `
+            -TestAlias '-M:hegel' `
+            -InstallHegel `
             -TimeoutSeconds 1200
