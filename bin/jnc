@@ -14,6 +14,7 @@ if [ -n "${JOLT_UPSTREAM:-}" ]; then
     fi
 else
     for candidate in \
+        /home/chuck/ai-src/worktrees/jolt-upstream-rebase-v0.5.7 \
         /home/chuck/ai-src/worktrees/jolt-upstream-rebase-2026-07-26 \
         /home/chuck/ai-src/worktrees/jolt-upstream-6-8 \
         /home/chuck/ai-src/jolt-upstream \
